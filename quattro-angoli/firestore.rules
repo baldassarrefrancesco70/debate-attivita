@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Lo stesso indirizzo scritto in config.js
+    function isDocente() {
+      return request.auth != null
+        && request.auth.token.email == 'francescobaldassarre.docente@convittogbvico.edu.it'
+        && request.auth.token.email_verified == true;
+    }
+
+    function statoCorrente() {
+      return get(/databases/$(database)/documents/stato/corrente).data;
+    }
+
+    // L'affermazione del giro: la leggono tutti, la scrive solo il docente
+    match /stato/corrente {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Le risposte: gli studenti possono solo crearle (una per telefono e per giro),
+    // solo a risposte aperte; le legge e le cancella solo il docente
+    match /risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['giro', 'nome', 'angolo', 'perche', 't'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40
+        && request.resource.data.perche is string
+        && request.resource.data.perche.size() > 0 && request.resource.data.perche.size() <= 280
+        && request.resource.data.angolo is int
+        && request.resource.data.angolo >= 0 && request.resource.data.angolo <= 3
+        && request.resource.data.t == request.time
+        && statoCorrente().aperta == true
+        && request.resource.data.giro == statoCorrente().giro;
+    }
+  }
+}

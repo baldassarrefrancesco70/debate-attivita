@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quattro angoli — regia</title>
+<link rel="stylesheet" href="stile.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:14px 28px; background:#ECE7DD; }
+  .barra .spazio { flex:1; }
+  #altra { width:340px; }
+  #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
+  /* Lancio */
+  #lancio { display:grid; grid-template-columns:1.3fr 1fr; gap:48px; align-items:center; padding:48px 64px; min-height:calc(100vh - 70px); background:var(--scuro); color:var(--chiaro); }
+  #lancio h1 { font-size:clamp(36px, 4.5vw, 72px); line-height:1.15; margin:14px 0 28px; }
+  #lancio .etichetta { color:#E8A08C; font-size:20px; }
+  #lancio .conto { font-size:28px; font-weight:700; color:#C9D1E0; }
+  #lancio .qr { background:var(--carta); border-radius:20px; padding:24px; text-align:center; color:var(--scuro); }
+  #lancio .qr img { width:100%; max-width:440px; height:auto; image-rendering:pixelated; }
+  #lancio .url { font-size:15px; word-break:break-all; margin-top:10px; color:var(--testo); }
+  .angolini { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .angolini span { padding:8px 14px; border-radius:10px; font-weight:700; font-size:18px; }
+  /* Scelte */
+  #scelte { padding:24px 28px 40px; }
+  #scelte h1 { font-size:34px; margin:4px 0 20px; }
+  .colonne { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .col { background:var(--carta); border-radius:14px; overflow:hidden; }
+  .testa { padding:14px 16px; }
+  .testa .nome { font-weight:700; font-size:18px; margin:0; }
+  .testa .num { font-family:Georgia, serif; font-size:60px; font-weight:700; line-height:1; margin:8px 0 0; }
+  .lista { padding:6px 14px 12px; }
+  .pers { border-bottom:1px solid #ECE7DD; padding:10px 0; }
+  .pers .chi { font-weight:700; display:flex; justify-content:space-between; gap:8px; }
+  .pers .perche { font-size:15px; color:var(--testo); margin:4px 0 0; }
+  .pers .x { font-size:12px; padding:2px 8px; border-width:1px; font-weight:400; }
+  .anonimo .pers .chi span { visibility:hidden; }
+  .nascosto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="accesso">
+  <p class="etichetta">Quattro angoli · regia</p>
+  <h1>Accedi per guidare l’attività</h1>
+  <button class="pieno" id="entra">Accedi con Google</button>
+  <p class="err" id="errAccesso"></p>
+</div>
+
+<div id="regia" class="nascosto">
+  <div class="barra">
+    <select id="sceltaAff"></select>
+    <input type="text" id="altra" maxlength="200" placeholder="…oppure scrivi un’altra affermazione">
+    <button class="pieno" id="nuovo">Nuovo giro</button>
+    <button id="apriChiudi">Chiudi le risposte</button>
+    <span class="spazio"></span>
+    <button id="vista">Vedi le scelte</button>
+    <button id="anon" class="nascosto">Nascondi i nomi</button>
+    <button id="esci">Esci</button>
+    <span class="err" id="err"></span>
+  </div>
+
+  <section id="lancio">
+    <div>
+      <p class="etichetta" id="giro">Quattro angoli</p>
+      <h1 id="aff">Scegli un’affermazione e premi «Nuovo giro»</h1>
+      <p class="conto" id="conto"></p>
+      <div class="angolini" id="angolini"></div>
+    </div>
+    <div class="qr">
+      <div id="qrimg"></div>
+      <div class="url" id="url"></div>
+    </div>
+  </section>
+
+  <section id="scelte" class="nascosto">
+    <p class="etichetta" id="giro2"></p>
+    <h1 id="aff2"></h1>
+    <div class="colonne" id="colonne"></div>
+  </section>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig, EMAIL_DOCENTE, ANGOLI, AFFERMAZIONI } from "./config.js";
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb);
+const auth = getAuth(fb);
+const $ = id => document.getElementById(id);
+const URL_STUDENTI = new URL("./", location.href).href;
+
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f));
+  return e;
+}
+const nomeAngolo = i => (i + 1) + " · " + ANGOLI[i];
+const errore = e => { $("err").textContent = e && e.message ? e.message : String(e); };
+
+/* Accesso */
+$("entra").addEventListener("click", () =>
+  signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("errAccesso").textContent = e.message; }));
+$("esci").addEventListener("click", () => signOut(auth));
+
+let stopStato = null, stopRisposte = null, stato = null, risposte = [];
+onAuthStateChanged(auth, utente => {
+  if (stopStato) stopStato(); if (stopRisposte) stopRisposte();
+  const ok = utente && utente.email === EMAIL_DOCENTE;
+  $("accesso").classList.toggle("nascosto", !!ok);
+  $("regia").classList.toggle("nascosto", !ok);
+  if (utente && !ok) $("errAccesso").textContent = "L’indirizzo " + utente.email + " non è abilitato alla regia.";
+  if (ok) avvia();
+});
+
+/* Comandi */
+AFFERMAZIONI.forEach((a, i) => $("sceltaAff").appendChild(el("option", { value: String(i), text: a })));
+$("nuovo").addEventListener("click", async () => {
+  const testo = $("altra").value.trim() || AFFERMAZIONI[Number($("sceltaAff").value)];
+  const giro = (stato && stato.giro ? stato.giro : 0) + 1;
+  try {
+    await setDoc(doc(db, "stato", "corrente"), { giro, affermazione: testo, aperta: true, t: serverTimestamp() });
+    $("altra").value = ""; mostra("lancio");
+  } catch (e) { errore(e); }
+});
+$("apriChiudi").addEventListener("click", () => {
+  if (stato) updateDoc(doc(db, "stato", "corrente"), { aperta: !stato.aperta }).catch(errore);
+});
+let vista = "lancio";
+function mostra(v) {
+  vista = v;
+  $("lancio").classList.toggle("nascosto", v !== "lancio");
+  $("scelte").classList.toggle("nascosto", v !== "scelte");
+  $("anon").classList.toggle("nascosto", v !== "scelte");
+  $("vista").textContent = v === "lancio" ? "Vedi le scelte" : "Torna al lancio";
+}
+$("vista").addEventListener("click", () => mostra(vista === "lancio" ? "scelte" : "lancio"));
+$("anon").addEventListener("click", () => {
+  const on = $("scelte").classList.toggle("anonimo");
+  $("anon").textContent = on ? "Mostra i nomi" : "Nascondi i nomi";
+});
+
+/* QR e legenda degli angoli */
+try {
+  const qr = qrcode(0, "M"); qr.addData(URL_STUDENTI); qr.make();
+  $("qrimg").innerHTML = qr.createImgTag(10, 4);
+} catch (e) { $("qrimg").textContent = "QR non disponibile: usa il link."; }
+$("url").textContent = URL_STUDENTI;
+ANGOLI.forEach((a, i) => $("angolini").appendChild(el("span", { class: "c" + i, text: nomeAngolo(i) })));
+
+/* Dati in tempo reale */
+function avvia() {
+  stopStato = onSnapshot(doc(db, "stato", "corrente"), snap => {
+    const prima = stato ? stato.giro : null;
+    stato = snap.exists() ? snap.data() : null;
+    disegnaStato();
+    if (stato && stato.giro !== prima) ascoltaRisposte(stato.giro);
+  }, errore);
+}
+function ascoltaRisposte(giro) {
+  if (stopRisposte) stopRisposte();
+  risposte = []; disegnaRisposte();
+  stopRisposte = onSnapshot(query(collection(db, "risposte"), where("giro", "==", giro)), snap => {
+    risposte = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    disegnaRisposte();
+  }, errore);
+}
+
+function disegnaStato() {
+  if (!stato) return;
+  $("giro").textContent = "Giro " + stato.giro + (stato.aperta ? "" : " · risposte chiuse");
+  $("giro2").textContent = $("giro").textContent;
+  $("aff").textContent = stato.affermazione;
+  $("aff2").textContent = stato.affermazione;
+  $("apriChiudi").textContent = stato.aperta ? "Chiudi le risposte" : "Riapri le risposte";
+}
+
+function disegnaRisposte() {
+  $("conto").textContent = risposte.length === 1 ? "1 risposta" : risposte.length + " risposte";
+  const col = $("colonne"); col.innerHTML = "";
+  ANGOLI.forEach((a, i) => {
+    const qui = risposte.filter(r => r.angolo === i).sort((x, y) => x.nome.localeCompare(y.nome));
+    const lista = el("div", { class: "lista" });
+    qui.forEach(r => {
+      const via = el("button", { class: "x", text: "Elimina", title: "Elimina questa risposta (per esempio un doppione)",
+        onclick: () => { if (confirm("Eliminare la risposta di " + r.nome + "?")) deleteDoc(doc(db, "risposte", r.id)).catch(errore); } });
+      lista.appendChild(el("div", { class: "pers" }, [
+        el("div", { class: "chi" }, [el("span", { text: r.nome }), via]),
+        el("p", { class: "perche", text: r.perche })
+      ]));
+    });
+    col.appendChild(el("div", { class: "col" }, [
+      el("div", { class: "testa c" + i }, [el("p", { class: "nome", text: nomeAngolo(i) }), el("p", { class: "num", text: String(qui.length) })]),
+      lista
+    ]));
+  });
+}
+</script>
+</body>
+</html>

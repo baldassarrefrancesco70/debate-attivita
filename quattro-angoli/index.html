@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quattro angoli</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:22px 18px 40px; }
+  h1 { font-size:25px; line-height:1.3; margin:8px 0 20px; }
+  label { display:block; font-weight:700; margin:18px 0 8px; }
+  input[type=text], textarea { width:100%; font-size:17px; }
+  textarea { min-height:96px; resize:vertical; }
+  .angoli { display:grid; gap:10px; }
+  .angolo { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font-size:17px; padding:14px; border:3px solid transparent; }
+  .angolo .n { font-size:24px; min-width:28px; text-align:center; }
+  .angolo.sel { border-color:var(--scuro); box-shadow:0 0 0 3px var(--carta) inset; }
+  .invia { width:100%; margin-top:22px; font-size:18px; padding:16px; }
+  .conta { font-size:13px; color:var(--testo); text-align:right; margin-top:4px; }
+  .card { border-radius:16px; padding:24px 20px; margin:6px 0 18px; }
+  .card .grande { font-family:Georgia, serif; font-size:30px; font-weight:700; margin:6px 0 0; }
+  .card .etichetta { color:inherit; opacity:.85; }
+  .msg { font-size:18px; line-height:1.45; }
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">Caricamento…</p></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig, ANGOLI } from "./config.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+
+function memoria(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+}
+let CID = memoria("qa_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("qa_id", CID); }
+
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f));
+  return e;
+}
+const nomeAngolo = i => (i + 1) + " · " + ANGOLI[i];
+
+let stato = null, giroMostrato = null;
+
+onSnapshot(doc(db, "stato", "corrente"), snap => {
+  stato = snap.exists() ? snap.data() : null;
+  disegna();
+}, () => { app.innerHTML = ""; app.appendChild(el("p", { class: "msg", text: "Impossibile collegarsi. Ricarica la pagina." })); });
+
+function disegna() {
+  // Non ricostruire il modulo mentre lo studente scrive, se il giro non è cambiato
+  if (stato && stato.aperta && giroMostrato === stato.giro && document.getElementById("modulo")) return;
+  app.innerHTML = "";
+  giroMostrato = stato ? stato.giro : null;
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "L’attività non è ancora iniziata." })); return; }
+  app.appendChild(el("p", { class: "etichetta", text: "Quattro angoli" }));
+  app.appendChild(el("h1", { text: stato.affermazione }));
+  const mia = memoria("qa_scelta_" + stato.giro);
+  if (mia !== null) return confermato(Number(mia));
+  if (!stato.aperta) { app.appendChild(el("p", { class: "msg", text: "Le risposte sono chiuse." })); return; }
+  modulo();
+}
+
+function confermato(angolo) {
+  app.appendChild(el("div", { class: "card c" + angolo }, [
+    el("p", { class: "etichetta", text: "Hai scelto" }),
+    el("p", { class: "grande", text: nomeAngolo(angolo) })
+  ]));
+  app.appendChild(el("p", { class: "msg", text: "Raggiungi il tuo angolo." }));
+}
+
+function modulo() {
+  let scelto = null;
+  const form = el("div", { id: "modulo" });
+  const nome = el("input", { type: "text", maxlength: "40", placeholder: "Nome e iniziale del cognome", id: "nome" });
+  nome.value = memoria("qa_nome") || "";
+  const bottoni = ANGOLI.map((a, i) => el("button", {
+    class: "angolo c" + i, type: "button",
+    onclick: () => { scelto = i; bottoni.forEach((b, j) => b.classList.toggle("sel", j === i)); }
+  }, [el("span", { class: "n", text: String(i + 1) }), el("span", { text: a })]));
+  const perche = el("textarea", { maxlength: "280", placeholder: "Due righe bastano.", id: "perche" });
+  const conta = el("div", { class: "conta", text: "0/280" });
+  perche.addEventListener("input", () => { conta.textContent = perche.value.length + "/280"; });
+  const err = el("div", { class: "err" });
+  const invia = el("button", { class: "invia pieno", type: "button", text: "Vado nel mio angolo" });
+  invia.addEventListener("click", async () => {
+    const n = nome.value.replace(/\s+/g, " ").trim(), p = perche.value.replace(/\s+/g, " ").trim();
+    if (!n) { err.textContent = "Scrivi il tuo nome."; return; }
+    if (scelto === null) { err.textContent = "Scegli un angolo."; return; }
+    if (!p) { err.textContent = "Scrivi perché: bastano due righe."; return; }
+    invia.disabled = true; err.textContent = "";
+    const giro = stato.giro;
+    try {
+      await setDoc(doc(db, "risposte", giro + "_" + CID), {
+        giro, nome: n.slice(0, 40), angolo: scelto, perche: p.slice(0, 280), t: serverTimestamp()
+      });
+      memoria("qa_nome", n);
+      memoria("qa_scelta_" + giro, String(scelto));
+      app.innerHTML = ""; giroMostrato = null; disegna();
+    } catch (e) {
+      invia.disabled = false;
+      err.textContent = "Risposta non inviata: le risposte potrebbero essere chiuse, oppure hai già risposto.";
+    }
+  });
+  [el("label", { for: "nome", text: "Come ti chiami?" }), nome,
+   el("label", { text: "Dove ti metti?" }), el("div", { class: "angoli" }, bottoni),
+   el("label", { for: "perche", text: "Perché?" }), perche, conta, invia, err
+  ].forEach(x => form.appendChild(x));
+  app.appendChild(form);
+}
+</script>
+</body>
+</html>
