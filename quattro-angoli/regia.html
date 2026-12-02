@@ -143,8 +143,9 @@ $("eliminaTutto").addEventListener("click", async () => {
     const tutte = (await getDocs(collection(db, "risposte"))).docs;
     if (!tutte.length) { alert("Non ci sono risposte da eliminare."); return; }
     const giri = new Set(tutte.map(d => d.data().giro)).size;
-    if (!confirm("Eliminare tutte le " + tutte.length + " risposte salvate (" + giri + (giri === 1 ? " giro" : " giri") +
-      ", compreso quello in corso)? L’operazione non si può annullare.")) return;
+    const quante = tutte.length === 1 ? "l’unica risposta salvata" : "tutte le " + tutte.length + " risposte salvate";
+    if (!confirm("Eliminare " + quante + " (" + giri + (giri === 1 ? " giro" : " giri") +
+      ", anche quello in corso)? L’operazione non si può annullare.")) return;
     for (let i = 0; i < tutte.length; i += 400) {
       const lotto = writeBatch(db);
       tutte.slice(i, i + 400).forEach(d => lotto.delete(d.ref));
