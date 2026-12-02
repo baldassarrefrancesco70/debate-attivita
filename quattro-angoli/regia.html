@@ -55,6 +55,7 @@
     <span class="spazio"></span>
     <button id="vista">Vedi le scelte</button>
     <button id="anon" class="nascosto">Nascondi i nomi</button>
+    <button id="eliminaTutto" title="Cancella da Firestore le risposte di tutti i giri, compreso quello in corso">Elimina tutte le risposte</button>
     <button id="esci">Esci</button>
     <span class="err" id="err"></span>
   </div>
@@ -81,7 +82,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp }
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp, getDocs, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -134,6 +135,23 @@ $("nuovo").addEventListener("click", async () => {
 });
 $("apriChiudi").addEventListener("click", () => {
   if (stato) updateDoc(doc(db, "stato", "corrente"), { aperta: !stato.aperta }).catch(errore);
+});
+$("eliminaTutto").addEventListener("click", async () => {
+  const b = $("eliminaTutto");
+  b.disabled = true; $("err").textContent = "";
+  try {
+    const tutte = (await getDocs(collection(db, "risposte"))).docs;
+    if (!tutte.length) { alert("Non ci sono risposte da eliminare."); return; }
+    const giri = new Set(tutte.map(d => d.data().giro)).size;
+    if (!confirm("Eliminare tutte le " + tutte.length + " risposte salvate (" + giri + (giri === 1 ? " giro" : " giri") +
+      ", compreso quello in corso)? L’operazione non si può annullare.")) return;
+    for (let i = 0; i < tutte.length; i += 400) {
+      const lotto = writeBatch(db);
+      tutte.slice(i, i + 400).forEach(d => lotto.delete(d.ref));
+      await lotto.commit();
+    }
+  } catch (e) { errore(e); }
+  finally { b.disabled = false; }
 });
 let vista = "lancio";
 function mostra(v) {

@@ -36,7 +36,7 @@ Gli indirizzi diventano:
 
 - Gli studenti possono solo **inviare** una risposta: una per telefono e per giro, solo mentre le risposte sono aperte, con nome fino a 40 caratteri e perché fino a 280.
 - Solo tu, con l'indirizzo indicato, puoi leggere le risposte, cancellarle e cambiare l'affermazione.
-- Le risposte dei giri precedenti restano in Firestore, nella collezione `risposte`, con il numero del giro: utili per il debriefing, cancellabili dalla console.
+- Le risposte dei giri precedenti restano in Firestore, nella collezione `risposte`, con il numero del giro: utili per il debriefing. Il pulsante **Elimina tutte le risposte** della regia le cancella tutte, compreso il giro in corso, dopo una conferma.
 
 ## Note
 
