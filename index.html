@@ -3,32 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Attività di debate</title>
+<title>Debate · attività</title>
 <link rel="stylesheet" href="quattro-angoli/stile.css">
 <style>
-  main { max-width:640px; margin:0 auto; padding:40px 20px; }
-  h1 { font-size:32px; margin:8px 0 28px; }
-  ul { list-style:none; padding:0; margin:0; display:grid; gap:14px; }
-  a.attivita { display:block; padding:18px 20px; border-radius:14px; background:var(--carta); border:2px solid var(--bordo); color:var(--scuro); text-decoration:none; }
-  a.attivita:hover { border-color:var(--scuro); }
-  .titolo { font-family:Georgia, serif; font-size:22px; font-weight:700; margin:0; }
-  .descr { margin:6px 0 0; color:var(--testo); }
-  .regia { font-size:14px; margin-top:8px; }
+  body { min-height:100vh; }
+  header { background:var(--scuro); color:var(--chiaro); padding:56px 24px 48px; }
+  header .dentro, main { max-width:980px; margin:0 auto; }
+  header .etichetta { color:#E8A08C; font-size:15px; }
+  header h1 { font-size:clamp(40px, 6vw, 64px); margin:10px 0 12px; line-height:1.05; }
+  header p.sotto { font-size:19px; color:#C9D1E0; margin:0; max-width:620px; line-height:1.45; }
+  main { padding:36px 24px 60px; }
+  .griglia { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:20px; }
+  .scheda { background:var(--carta); border:2px solid var(--bordo); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
+  .fascia { height:10px; display:flex; }
+  .fascia span { flex:1; }
+  .corpo { padding:22px 22px 24px; display:flex; flex-direction:column; flex:1; }
+  .corpo h2 { font-size:26px; margin:0 0 4px; }
+  .corpo .meta { font-size:13px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; color:var(--accento); margin:0 0 12px; }
+  .corpo p.descr { color:var(--testo); line-height:1.5; margin:0 0 22px; flex:1; }
+  a.avvia { display:block; text-align:center; text-decoration:none; padding:14px 18px; border-radius:12px; background:var(--scuro); color:var(--chiaro); font-weight:700; font-size:18px; }
+  a.avvia:hover { background:#2C3B5E; }
+  a.studenti { display:block; text-align:center; margin-top:12px; font-size:14px; color:var(--testo); }
 </style>
 </head>
 <body>
+<header>
+  <div class="dentro">
+    <p class="etichetta">Liceo Classico G.B. Vico · Chieti</p>
+    <h1>Debate</h1>
+    <p class="sotto">Le attività da avviare in classe. «Avvia» apre la regia da proiettare; gli studenti entrano dal QR code.</p>
+  </div>
+</header>
+
 <main>
-  <p class="etichetta">Debate</p>
-  <h1>Attività</h1>
-  <ul>
-    <li>
-      <a class="attivita" href="quattro-angoli/regia.html">
-        <p class="titolo">Quattro angoli</p>
-        <p class="descr">Riscaldamento: un’affermazione divisiva, quattro angoli dell’aula, due righe per motivare la scelta.</p>
-      </a>
-      <p class="regia">Gli studenti entrano dal QR code proiettato dalla regia.</p>
-    </li>
-  </ul>
+  <div class="griglia" id="griglia"></div>
 </main>
+
+<script>
+// Elenco delle attività: per aggiungerne una, copia un blocco e cambia i valori.
+const ATTIVITA = [
+  {
+    titolo: "Quattro angoli",
+    tipo: "Riscaldamento",
+    descrizione: "Un’affermazione divisiva, quattro angoli dell’aula: ognuno sceglie il suo e lo motiva in due righe. Dalla regia vedi chi sta dove e decidi chi spostare.",
+    regia: "quattro-angoli/regia.html",
+    studenti: "quattro-angoli/"
+  }
+];
+
+const griglia = document.getElementById("griglia");
+for (const a of ATTIVITA) {
+  const scheda = document.createElement("article");
+  scheda.className = "scheda";
+  scheda.innerHTML = `
+    <div class="fascia"><span class="c0"></span><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
+    <div class="corpo">
+      <p class="meta"></p>
+      <h2></h2>
+      <p class="descr"></p>
+      <a class="avvia">Avvia</a>
+      <a class="studenti">Pagina studenti</a>
+    </div>`;
+  scheda.querySelector(".meta").textContent = a.tipo;
+  scheda.querySelector("h2").textContent = a.titolo;
+  scheda.querySelector(".descr").textContent = a.descrizione;
+  scheda.querySelector(".avvia").href = a.regia;
+  const s = scheda.querySelector(".studenti");
+  if (a.studenti) s.href = a.studenti; else s.remove();
+  griglia.appendChild(scheda);
+}
+</script>
 </body>
 </html>
