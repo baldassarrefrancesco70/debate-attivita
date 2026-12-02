@@ -16,8 +16,8 @@ Tutto il resto si fa dal vivo, a voce.
    - **Authentication → Metodo di accesso** → abilita **Google**;
    - **Authentication → Impostazioni → Domini autorizzati** → aggiungi `TUONOME.github.io`;
    - **Impostazioni progetto → Le tue app** → aggiungi un'app web, se non c'è, e copia la configurazione.
-2. **config.js**. Incolla la configurazione e scrivi il tuo indirizzo Google in `EMAIL_DOCENTE`. Qui puoi anche modificare la lista delle affermazioni.
-3. **Regole.** Apri **Firestore → Regole**, incolla il contenuto di `firestore.rules`, sostituisci l'indirizzo con il tuo e pubblica.
+2. **firebase-config.js** (nella radice del repository, comune a tutte le attività). Incolla la configurazione e scrivi il tuo indirizzo Google in `EMAIL_DOCENTE`. Le affermazioni si modificano invece in `quattro-angoli/config.js`.
+3. **Regole.** Apri **Firestore → Regole**, incolla il contenuto di `firestore.rules` (nella radice del repository: contiene le regole di tutte le attività), sostituisci l'indirizzo con il tuo e pubblica.
 4. **GitHub.** Crea un repository, per esempio `quattro-angoli`, carica i file e attiva **Settings → Pages** sul ramo `main`.
 
 Gli indirizzi diventano:
@@ -41,4 +41,4 @@ Gli indirizzi diventano:
 ## Note
 
 - Uno studente che cambia browser può rispondere una seconda volta: in **Vedi le scelte** il pulsante **Elimina** toglie i doppioni.
-- Se una risposta non parte, quasi sempre le risposte sono chiuse oppure la configurazione di `config.js` è sbagliata.
+- Se una risposta non parte, quasi sempre le risposte sono chiuse oppure la configurazione di `firebase-config.js` è sbagliata.

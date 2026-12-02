@@ -2,12 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Lo stesso indirizzo scritto in config.js
+    // Lo stesso indirizzo scritto in firebase-config.js (EMAIL_DOCENTE)
     function isDocente() {
       return request.auth != null
         && request.auth.token.email == 'francescobaldassarre.docente@convittogbvico.edu.it'
         && request.auth.token.email_verified == true;
     }
+
+    // =============== Quattro angoli ===============
 
     function statoCorrente() {
       return get(/databases/$(database)/documents/stato/corrente).data;
@@ -34,6 +36,38 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && statoCorrente().aperta == true
         && request.resource.data.giro == statoCorrente().giro;
+    }
+
+    // =============== Un minuto per convincere ===============
+
+    function statoMinuto() {
+      return get(/databases/$(database)/documents/minuto/stato).data;
+    }
+
+    // Turno in corso (giocatore, tesi, voto aperto/chiuso): lo leggono tutti, lo scrive solo il docente
+    match /minuto/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // I voti: il pubblico può solo crearli (uno per telefono e per turno),
+    // solo a voto aperto e per il turno in corso; li legge e li cancella solo il docente
+    match /minuto_voti/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['turno', 'voto', 'mossa', 't'])
+        && request.resource.data.voto is int
+        && request.resource.data.voto >= 1 && request.resource.data.voto <= 5
+        && request.resource.data.mossa is int
+        && request.resource.data.mossa >= -1 && request.resource.data.mossa <= 7
+        && request.resource.data.t == request.time
+        && statoMinuto().aperto == true
+        && request.resource.data.turno == statoMinuto().turno;
+    }
+
+    // La classifica: solo il docente
+    match /minuto_turni/{id} {
+      allow read, write: if isDocente();
     }
   }
 }

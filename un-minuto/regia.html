@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un minuto per convincere — regia</title>
+<link rel="stylesheet" href="stile.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  nav { display:flex; gap:8px; align-items:center; padding:10px 20px; background:#ECE7DD; flex-wrap:wrap; }
+  nav button.on { background:var(--scuro); color:var(--chiaro); }
+  nav .spazio { flex:1; }
+  .schermo { flex:1; display:none; position:relative; background:var(--scuro); color:var(--chiaro); padding:4vh 6vw 17vh; overflow:auto; }
+  .schermo.on { display:flex; flex-direction:column; }
+  .schermo .etichetta { color:#E8A08C; font-size:clamp(16px, 1.6vw, 26px); }
+  .grande { font-family:Georgia, serif; font-weight:700; line-height:1.15; margin:1.5vh 0; }
+  .t1 { font-size:clamp(34px, 4.6vw, 80px); } .tc { font-size:clamp(28px, 3.4vw, 60px); } .t2 { font-size:clamp(24px, 2.6vw, 44px); }
+  .tenue { color:#C9D1E0; font-size:clamp(18px, 1.9vw, 32px); margin:0; }
+  .riga { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:3vh; }
+  .schermo input[type=text] { font-size:clamp(18px, 1.8vw, 28px); width:min(520px, 80vw); }
+  .schermo button { font-size:clamp(16px, 1.5vw, 24px); }
+  .schermo button.chiaro { background:var(--carta); }
+  .carta { background:var(--carta); color:var(--scuro); border-radius:18px; padding:4vh 3vw; margin-top:3vh; max-width:1300px; border-top:10px solid var(--accento); }
+  .carta .num { font-family:Georgia, serif; font-size:clamp(40px, 5vw, 90px); font-weight:700; color:var(--accento); line-height:1; }
+  .carta .mossa { margin-top:2vh; font-size:clamp(20px, 2vw, 34px); color:var(--testo); }
+  .carta .mossa b { color:var(--accento); }
+  .gira { animation:gira .12s linear infinite; }
+  @keyframes gira { 50% { opacity:.55; } }
+  .spunto { display:flex; gap:10px; align-items:center; font-size:clamp(18px, 1.8vw, 28px); margin-top:2vh; }
+  .spunto input { width:28px; height:28px; }
+  /* Cronometro */
+  #sCrono { align-items:center; justify-content:center; text-align:center; }
+  #tempo { font-family:Georgia, serif; font-weight:700; font-size:min(34vh, 24vw); line-height:1; margin:2vh 0; font-variant-numeric:tabular-nums; }
+  #tempo.ultimi { color:#E8A08C; } #tempo.fine { color:var(--accento); }
+  #barra { width:min(1200px, 80vw); height:16px; background:#2E3B5C; border-radius:8px; overflow:hidden; }
+  #barra div { height:100%; background:#E8A08C; width:100%; }
+  #avvisoCrono { font-size:clamp(22px, 2.4vw, 40px); font-weight:700; min-height:1.3em; margin-top:2vh; color:#E8A08C; }
+  /* Voto */
+  #sVoto .colonne { display:grid; grid-template-columns:1.2fr 1fr; gap:4vw; align-items:center; flex:1; }
+  .qr { position:relative; z-index:1; background:var(--carta); border-radius:20px; padding:3vh; text-align:center; color:var(--scuro); }
+  .qr img { width:100%; max-width:min(46vh, 420px); height:auto; image-rendering:pixelated; }
+  .qr .url { font-size:14px; word-break:break-all; color:var(--testo); }
+  .contatore { font-family:Georgia, serif; font-size:clamp(60px, 9vw, 160px); font-weight:700; line-height:1; color:#E8A08C; margin:3vh 0 0; }
+  /* Risultati */
+  .risultato { display:grid; grid-template-columns:1fr 1fr; gap:4vw; margin-top:2vh; align-items:end; }
+  .punti { font-family:Georgia, serif; font-size:clamp(64px, 8vw, 150px); font-weight:700; line-height:1; color:#E8A08C; margin:0 0 2vh; }
+  .barre { display:flex; gap:1.2vw; align-items:flex-end; height:26vh; max-width:640px; }
+  .barre .b { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .barre .b div { width:100%; background:#E8A08C; border-radius:8px 8px 0 0; min-height:4px; }
+  .barre .b span { font-size:clamp(16px, 1.6vw, 26px); margin-top:8px; }
+  .barre .b em { font-style:normal; font-size:clamp(14px, 1.3vw, 22px); color:#C9D1E0; margin-bottom:6px; }
+  /* Classifica */
+  table.cl { width:100%; max-width:1400px; border-collapse:collapse; margin-top:3vh; font-size:clamp(18px, 1.9vw, 32px); }
+  table.cl th { text-align:left; color:#E8A08C; font-size:.7em; text-transform:uppercase; letter-spacing:.06em; padding:8px 12px; }
+  table.cl td { padding:12px; border-top:1px solid #2E3B5C; }
+  table.cl td.p { font-family:Georgia, serif; font-weight:700; font-size:1.2em; color:#E8A08C; text-align:right; }
+  table.cl tr.primo td { color:var(--carta); font-weight:700; }
+  .firma { position:fixed; right:3vw; bottom:2.5vh; pointer-events:none; width:min(22vw, 300px); }
+  .firma img { width:100%; display:block; }
+  .firma p { margin:6px 0 0; color:#C9D1E0; font-size:clamp(13px, 1.1vw, 18px); }
+  #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
+  .nascosto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="accesso">
+  <p class="etichetta">Un minuto per convincere · regia</p>
+  <h1>Accedi per guidare il gioco</h1>
+  <button class="pieno" id="entra">Accedi con Google</button>
+  <p class="err" id="errAccesso"></p>
+</div>
+
+<nav id="nav" class="nascosto">
+  <button data-s="sSorteggio">1 · Sorteggio</button>
+  <button data-s="sCrono">2 · Cronometro</button>
+  <button data-s="sVoto">3 · Voto</button>
+  <button data-s="sClassifica">Classifica</button>
+  <span class="spazio"></span>
+  <span class="err" id="err"></span>
+  <button id="azzera" title="Cancella classifica e voti, rimette in gioco tutte le tesi">Nuova partita</button>
+  <button id="esci">Esci</button>
+</nav>
+
+<section class="schermo" id="sSorteggio">
+  <p class="etichetta">Un minuto per convincere</p>
+  <p class="grande t2" id="sortTitolo">Chi gioca?</p>
+  <div class="riga">
+    <input type="text" id="nome" maxlength="40" placeholder="Nome del giocatore">
+    <button class="chiaro" id="sorteggia">Sorteggia la tesi</button>
+  </div>
+  <div id="cartaBox"></div>
+  <p class="tenue" id="rimaste"></p>
+</section>
+
+<section class="schermo" id="sCrono">
+  <p class="tenue" id="cronoChi"></p>
+  <div id="tempo">60</div>
+  <div id="barra"><div></div></div>
+  <p id="avvisoCrono"></p>
+  <div class="riga" style="justify-content:center">
+    <button class="chiaro" id="via">Via (spazio)</button>
+    <button class="chiaro" id="stop">Fermato: pausa troppo lunga</button>
+    <button class="chiaro" id="reset">Azzera</button>
+  </div>
+</section>
+
+<section class="schermo" id="sVoto">
+  <div id="votoAperto" class="colonne">
+    <div>
+      <p class="etichetta">Votate dal telefono</p>
+      <p class="grande t2" id="votoTesi"></p>
+      <p class="tenue" id="votoChi"></p>
+      <p class="contatore" id="votiN">0</p>
+      <p class="tenue">voti ricevuti</p>
+      <div class="riga"><button class="chiaro" id="apriVoto">Apri il voto</button><button class="chiaro" id="chiudiVoto">Chiudi e mostra il risultato</button></div>
+    </div>
+    <div class="qr"><div id="qrimg"></div><div class="url" id="qrurl"></div></div>
+  </div>
+  <div id="votoRisultato" class="nascosto"></div>
+</section>
+
+<section class="schermo" id="sClassifica">
+  <p class="etichetta">Un minuto per convincere</p>
+  <p class="grande t1">Classifica</p>
+  <div id="classifica"></div>
+</section>
+
+<div class="firma" id="firma"><img src="linea-chiara-lunga.png" alt="Omino stilizzato"><p>francescobaldassarre</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, getDocs, deleteDoc, serverTimestamp, writeBatch }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig, EMAIL_DOCENTE, DURATA_SECONDI, PAUSA_MASSIMA_SECONDI, PENALITA_SPUNTO } from "./config.js";
+import { MOSSE, TESI } from "./tesi.js";
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb), auth = getAuth(fb);
+const $ = id => document.getElementById(id);
+const URL_VOTO = new URL("./", location.href).href;
+const rifStato = doc(db, "minuto", "stato");
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const errore = e => { $("err").textContent = e && e.message ? e.message : String(e); };
+
+/* ---------- Accesso ---------- */
+$("entra").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("errAccesso").textContent = e.message; });
+$("esci").onclick = () => signOut(auth);
+let avviato = false;
+onAuthStateChanged(auth, u => {
+  const ok = u && u.email === EMAIL_DOCENTE;
+  $("accesso").classList.toggle("nascosto", !!ok);
+  $("nav").classList.toggle("nascosto", !ok);
+  document.querySelectorAll(".schermo").forEach(s => { if (!ok) s.classList.remove("on"); });
+  $("firma").classList.toggle("nascosto", !ok);
+  if (u && !ok) $("errAccesso").textContent = "L’indirizzo " + u.email + " non è abilitato alla regia.";
+  if (ok && !avviato) { avviato = true; avvia(); mostra("sSorteggio"); }
+});
+
+/* ---------- Navigazione ---------- */
+function mostra(id) {
+  document.querySelectorAll(".schermo").forEach(s => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll("nav [data-s]").forEach(b => b.classList.toggle("on", b.dataset.s === id));
+  if (id === "sVoto") disegnaVoto();
+}
+document.querySelectorAll("nav [data-s]").forEach(b => b.onclick = () => mostra(b.dataset.s));
+
+/* ---------- Stato condiviso ---------- */
+let stato = null, turni = [], voti = [], stopVoti = null;
+function avvia() {
+  onSnapshot(rifStato, s => {
+    const prima = stato ? stato.turno : null;
+    stato = s.exists() ? s.data() : { turno: 0, aperto: false, usate: [] };
+    if (stato.turno !== prima) ascoltaVoti(stato.turno);
+    disegnaSorteggio(); disegnaVoto(); aggiornaCronoChi();
+  }, errore);
+  onSnapshot(collection(db, "minuto_turni"), s => { turni = s.docs.map(d => d.data()); disegnaClassifica(); }, errore);
+}
+function ascoltaVoti(turno) {
+  if (stopVoti) stopVoti();
+  voti = [];
+  stopVoti = onSnapshot(query(collection(db, "minuto_voti"), where("turno", "==", turno)), s => {
+    voti = s.docs.map(d => d.data()); disegnaVoto();
+  }, errore);
+}
+
+/* ---------- 1. Sorteggio ---------- */
+let sorteggioInCorso = false;
+$("sorteggia").onclick = async () => {
+  const nome = $("nome").value.replace(/\s+/g, " ").trim();
+  if (!nome) { errore("Scrivi il nome del giocatore."); return; }
+  if (sorteggioInCorso) return;
+  $("err").textContent = "";
+  let usate = (stato && stato.usate) || [];
+  let libere = TESI.map((t, i) => i).filter(i => !usate.includes(i));
+  if (!libere.length) { usate = []; libere = TESI.map((t, i) => i); }
+  const scelta = libere[Math.floor(Math.random() * libere.length)];
+  // piccola animazione: i numeri scorrono, poi si ferma
+  sorteggioInCorso = true;
+  const box = $("cartaBox"); box.innerHTML = "";
+  const num = el("div", { class: "carta gira" }, [el("div", { class: "num", text: "?" })]);
+  box.appendChild(num);
+  const t0 = Date.now();
+  await new Promise(res => {
+    const iv = setInterval(() => {
+      num.firstChild.textContent = String(libere[Math.floor(Math.random() * libere.length)] + 1);
+      if (Date.now() - t0 > 1600) { clearInterval(iv); res(); }
+    }, 90);
+  });
+  try {
+    await setDoc(rifStato, {
+      turno: ((stato && stato.turno) || 0) + 1, giocatore: nome, tesi: scelta, spunto: false,
+      aperto: false, usate: usate.concat([scelta]), t: serverTimestamp()
+    });
+    $("nome").value = "";
+  } catch (e) { errore(e); }
+  sorteggioInCorso = false;
+  disegnaSorteggio();
+};
+$("nome").addEventListener("keydown", e => { if (e.key === "Enter") $("sorteggia").click(); });
+
+function disegnaSorteggio() {
+  if (sorteggioInCorso || !stato) return;
+  const usate = stato.usate || [];
+  $("rimaste").textContent = "Tesi ancora in gioco: " + (TESI.length - usate.length) + " su " + TESI.length;
+  const box = $("cartaBox"); box.innerHTML = "";
+  if (!stato.turno || stato.tesi === undefined) return;
+  const t = TESI[stato.tesi];
+  $("sortTitolo").textContent = "Gioca " + stato.giocatore;
+  const spunto = el("input", { type: "checkbox", id: "spunto" });
+  spunto.checked = !!stato.spunto;
+  spunto.onchange = () => updateDoc(rifStato, { spunto: spunto.checked }).catch(errore);
+  box.appendChild(el("div", { class: "carta" }, [
+    el("div", { class: "num", text: "Carta " + t.numero }),
+    el("p", { class: "grande tc", text: t.testo }),
+    el("p", { class: "mossa", text: "La mossa è sulla carta: il pubblico la scoprirà votando." })
+  ]));
+  box.appendChild(el("label", { class: "spunto" }, [spunto, el("span", { text: "Spunto richiesto (−" + PENALITA_SPUNTO + " punti)" })]));
+  box.appendChild(el("div", { class: "riga" }, [el("button", { class: "chiaro", text: "Vai al cronometro →", onclick: () => { resetCrono(); mostra("sCrono"); } })]));
+}
+
+/* ---------- 2. Cronometro ---------- */
+let restante = DURATA_SECONDI * 1000, inizio = null, raf = null, finito = false, audio = null;
+let cronoChiusoTurno = null; // il turno il cui minuto è finito (o è stato fermato): solo allora si apre il voto
+function chiudiCrono() { finito = true; cronoChiusoTurno = stato ? stato.turno : null; disegnaVoto(); }
+function suono(freq, durata) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + durata);
+    o.start(); o.stop(audio.currentTime + durata);
+  } catch (e) {}
+}
+function mostraTempo(ms) {
+  const s = Math.ceil(ms / 1000);
+  $("tempo").textContent = String(s);
+  $("tempo").className = ms <= 0 ? "fine" : (s <= 10 ? "ultimi" : "");
+  $("barra").firstChild.style.width = Math.max(0, ms / (DURATA_SECONDI * 10)) + "%";
+}
+function ciclo() {
+  const ms = restante - (Date.now() - inizio);
+  if (ms <= 0) {
+    mostraTempo(0); inizio = null; restante = 0; chiudiCrono();
+    $("avvisoCrono").textContent = "Tempo! Ora si vota."; suono(660, 0.9);
+    $("via").textContent = "Vai al voto →";
+    return;
+  }
+  mostraTempo(ms); raf = requestAnimationFrame(ciclo);
+}
+function via() {
+  if (finito) { mostra("sVoto"); return; }
+  if (inizio) { // pausa del cronometro (per imprevisti)
+    restante -= Date.now() - inizio; inizio = null; cancelAnimationFrame(raf); $("via").textContent = "Riprendi (spazio)"; return;
+  }
+  inizio = Date.now(); $("via").textContent = "Pausa (spazio)"; $("avvisoCrono").textContent = ""; suono(880, 0.15); ciclo();
+}
+function resetCrono() {
+  cancelAnimationFrame(raf); inizio = null; finito = false; cronoChiusoTurno = null; restante = DURATA_SECONDI * 1000;
+  mostraTempo(restante); $("via").textContent = "Via (spazio)"; $("avvisoCrono").textContent = "Una pausa oltre " + PAUSA_MASSIMA_SECONDI + " secondi chiude l’intervento";
+}
+$("via").onclick = via;
+$("reset").onclick = resetCrono;
+$("stop").onclick = () => {
+  if (!inizio && finito) return;
+  const ms = inizio ? restante - (Date.now() - inizio) : restante;
+  cancelAnimationFrame(raf); inizio = null; restante = ms; chiudiCrono();
+  const parlati = Math.round(DURATA_SECONDI - ms / 1000);
+  $("tempo").className = "fine";
+  $("avvisoCrono").textContent = "Fermato dopo " + parlati + " secondi: pausa troppo lunga. Ora si vota.";
+  suono(330, 0.7); $("via").textContent = "Vai al voto →";
+};
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && $("sCrono").classList.contains("on") && document.activeElement.tagName !== "INPUT") { e.preventDefault(); if (!e.repeat) via(); }
+});
+// Lo spazio non deve anche «cliccare» il pulsante che ha il focus (lo farebbe al rilascio del tasto)
+document.addEventListener("keyup", e => {
+  if (e.code === "Space" && $("sCrono").classList.contains("on") && document.activeElement.tagName !== "INPUT") e.preventDefault();
+});
+function aggiornaCronoChi() {
+  $("cronoChi").textContent = stato && stato.turno && stato.tesi !== undefined
+    ? stato.giocatore + " · carta " + TESI[stato.tesi].numero + ": " + TESI[stato.tesi].testo : "";
+}
+resetCrono();
+
+/* ---------- 3. Voto ---------- */
+try { const qr = qrcode(0, "M"); qr.addData(URL_VOTO); qr.make(); $("qrimg").innerHTML = qr.createImgTag(10, 4); }
+catch (e) { $("qrimg").textContent = "QR non disponibile: usa il link."; }
+$("qrurl").textContent = URL_VOTO;
+$("apriVoto").onclick = () => { if (stato && stato.turno && cronoChiusoTurno === stato.turno) updateDoc(rifStato, { aperto: true }).catch(errore); };
+$("chiudiVoto").onclick = async () => {
+  if (!stato || !stato.turno) return;
+  try {
+    await updateDoc(rifStato, { aperto: false });
+    const r = calcola();
+    await setDoc(doc(db, "minuto_turni", String(stato.turno)), {
+      turno: stato.turno, giocatore: stato.giocatore, tesi: stato.tesi, spunto: !!stato.spunto,
+      voti: r.n, media: r.media, punti: r.punti, riconosciuta: r.riconosciuta, t: serverTimestamp()
+    });
+    mostraRisultato = stato.turno; disegnaVoto();
+  } catch (e) { errore(e); }
+};
+let mostraRisultato = null;
+function calcola() {
+  const n = voti.length;
+  const media = n ? voti.reduce((s, v) => s + v.voto, 0) / n : 0;
+  const lordo = Math.round(media * 10);
+  const punti = Math.max(0, lordo - (stato.spunto ? PENALITA_SPUNTO : 0));
+  const giusta = TESI[stato.tesi].mossa;
+  const riconosciuta = n ? Math.round(100 * voti.filter(v => v.mossa === giusta).length / n) : 0;
+  const dist = [1, 2, 3, 4, 5].map(k => voti.filter(v => v.voto === k).length);
+  return { n, media, lordo, punti, riconosciuta, dist };
+}
+function disegnaVoto() {
+  if (!stato || !stato.turno || stato.tesi === undefined) {
+    $("votoTesi").textContent = "Prima sorteggia una tesi."; $("votoChi").textContent = ""; $("votiN").textContent = "0";
+    $("votoAperto").classList.remove("nascosto"); $("votoRisultato").classList.add("nascosto"); return;
+  }
+  const t = TESI[stato.tesi];
+  $("votoTesi").textContent = t.testo;
+  $("votoChi").textContent = "Ha parlato " + stato.giocatore + (stato.aperto ? " · voto aperto" : " · voto chiuso");
+  $("votiN").textContent = String(voti.length);
+  $("apriVoto").disabled = !!stato.aperto || cronoChiusoTurno !== stato.turno;
+  $("apriVoto").title = cronoChiusoTurno !== stato.turno ? "Il voto si apre dopo il minuto" : "";
+  $("chiudiVoto").disabled = !stato.aperto;
+  const vediRis = mostraRisultato === stato.turno && !stato.aperto;
+  $("votoAperto").classList.toggle("nascosto", vediRis);
+  $("votoRisultato").classList.toggle("nascosto", !vediRis);
+  if (!vediRis) return;
+  const r = calcola();
+  const max = Math.max(1, ...r.dist);
+  const ris = $("votoRisultato"); ris.innerHTML = "";
+  ris.appendChild(el("p", { class: "etichetta", text: stato.giocatore + " · carta " + t.numero }));
+  ris.appendChild(el("p", { class: "grande t2", text: t.testo }));
+  ris.appendChild(el("div", { class: "risultato" }, [
+    el("div", {}, [
+      el("p", { class: "punti", text: String(r.punti) }),
+      el("p", { class: "tenue", text: "punti · media " + r.media.toFixed(1).replace(".", ",") + " su 5, " + r.n + " voti" +
+        (stato.spunto ? " · spunto −" + PENALITA_SPUNTO : "") }),
+      el("p", { class: "tenue", style: "margin-top:2vh", text: "Mossa: " + MOSSE[t.mossa] + " · riconosciuta dal " + r.riconosciuta + "%" })
+    ]),
+    el("div", { class: "barre" }, r.dist.map((c, i) => el("div", { class: "b" }, [
+      el("em", { text: String(c) }), el("div", { style: "height:" + (c / max * 85) + "%" }), el("span", { text: String(i + 1) })
+    ])))
+  ]));
+  ris.appendChild(el("div", { class: "riga" }, [el("button", { class: "chiaro", text: "Classifica →", onclick: () => mostra("sClassifica") }),
+    el("button", { class: "chiaro", text: "Prossimo giocatore →", onclick: () => { $("sortTitolo").textContent = "Chi gioca?"; $("cartaBox").innerHTML = ""; mostra("sSorteggio"); $("nome").focus(); } })]));
+}
+
+/* ---------- Classifica ---------- */
+function disegnaClassifica() {
+  const box = $("classifica"); box.innerHTML = "";
+  if (!turni.length) { box.appendChild(el("p", { class: "tenue", text: "Ancora nessun giocatore." })); return; }
+  const righe = turni.slice().sort((a, b) => b.punti - a.punti || b.media - a.media);
+  const tab = el("table", { class: "cl" }, [el("tr", {}, ["#", "Giocatore", "Tesi", "Media", "Spunto", "Punti"].map(h => el("th", { text: h })))]);
+  righe.forEach((r, i) => tab.appendChild(el("tr", { class: i === 0 ? "primo" : "" }, [
+    el("td", { text: String(i + 1) }), el("td", { text: r.giocatore }),
+    el("td", { text: "carta " + (r.tesi + 1) }),
+    el("td", { text: (r.media || 0).toFixed(1).replace(".", ",") }),
+    el("td", { text: r.spunto ? "−" + PENALITA_SPUNTO : "" }),
+    el("td", { class: "p", text: String(r.punti) })
+  ])));
+  box.appendChild(tab);
+}
+
+/* ---------- Nuova partita ---------- */
+$("azzera").onclick = async () => {
+  if (!confirm("Nuova partita: cancello classifica e voti e rimetto in gioco tutte le tesi. Procedo?")) return;
+  try {
+    for (const nome of ["minuto_turni", "minuto_voti"]) {
+      const docs = (await getDocs(collection(db, nome))).docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const b = writeBatch(db); docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit();
+      }
+    }
+    await setDoc(rifStato, { turno: (stato && stato.turno || 0) + 1, aperto: false, usate: [], t: serverTimestamp() });
+    mostraRisultato = null; $("cartaBox").innerHTML = ""; $("sortTitolo").textContent = "Chi gioca?"; mostra("sSorteggio");
+  } catch (e) { errore(e); }
+};
+</script>
+</body>
+</html>
