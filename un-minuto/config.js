@@ -6,4 +6,4 @@ export { firebaseConfig, EMAIL_DOCENTE } from "../firebase-config.js";
 // Regole del gioco
 export const DURATA_SECONDI = 60;
 export const PAUSA_MASSIMA_SECONDI = 5;
-export const PENALITA_SPUNTO = 5;
+export const PENALITA_SPUNTO = 10;

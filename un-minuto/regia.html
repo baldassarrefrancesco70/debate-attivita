@@ -60,6 +60,21 @@
   .firma { position:fixed; right:3vw; bottom:2.5vh; pointer-events:none; width:min(22vw, 300px); }
   .firma img { width:100%; display:block; }
   .firma p { margin:6px 0 0; color:#C9D1E0; font-size:clamp(13px, 1.1vw, 18px); }
+  /* Regole (slide introduttive) */
+  #sIntro .slide { display:none; flex:1; flex-direction:column; }
+  #sIntro .slide.on { display:flex; }
+  .passi { list-style:none; padding:0; margin:3vh 0 0; display:grid; gap:2.4vh; max-width:1400px; }
+  .passi li { display:grid; grid-template-columns:auto 1fr; gap:1.6vw; align-items:baseline; font-size:clamp(20px, 2.2vw, 38px); line-height:1.3; }
+  .passi li b { font-family:Georgia, serif; color:#E8A08C; font-size:1.3em; }
+  .passi li span em { font-style:normal; color:#C9D1E0; }
+  .formula { margin-top:4vh; background:var(--carta); color:var(--scuro); border-radius:18px; padding:2.6vh 2.4vw; max-width:1400px; border-left:10px solid var(--accento); font-size:clamp(20px, 2.1vw, 36px); line-height:1.35; }
+  .formula b { color:var(--accento); }
+  .mosseGriglia { display:grid; grid-template-columns:1fr 1fr; gap:2.4vh 3vw; margin-top:3vh; max-width:1500px; }
+  .mossaCard { background:var(--carta); color:var(--scuro); border-radius:18px; padding:2.6vh 2vw; border-top:8px solid var(--accento); }
+  .mossaCard .nm { font-family:Georgia, serif; font-weight:700; font-size:clamp(24px, 2.6vw, 46px); color:var(--accento); margin:0 0 1vh; }
+  .mossaCard .ds { font-size:clamp(18px, 1.9vw, 32px); line-height:1.3; margin:0; }
+  .introNav { display:flex; gap:14px; align-items:center; margin-top:auto; padding-top:3vh; }
+  .introNav .pag { color:#C9D1E0; font-size:clamp(16px, 1.4vw, 22px); }
   #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
   .nascosto { display:none !important; }
 </style>
@@ -73,6 +88,7 @@
 </div>
 
 <nav id="nav" class="nascosto">
+  <button data-s="sIntro">Regole</button>
   <button data-s="sSorteggio">1 · Sorteggio</button>
   <button data-s="sCrono">2 · Cronometro</button>
   <button data-s="sVoto">3 · Voto</button>
@@ -82,6 +98,8 @@
   <button id="azzera" title="Cancella classifica e voti, rimette in gioco tutte le tesi">Nuova partita</button>
   <button id="esci">Esci</button>
 </nav>
+
+<section class="schermo" id="sIntro"></section>
 
 <section class="schermo" id="sSorteggio">
   <p class="etichetta">Un minuto per convincere</p>
@@ -136,7 +154,7 @@ import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, update
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig, EMAIL_DOCENTE, DURATA_SECONDI, PAUSA_MASSIMA_SECONDI, PENALITA_SPUNTO } from "./config.js";
-import { MOSSE, TESI } from "./tesi.js";
+import { MOSSE, DESCRIZIONI_MOSSE, TESI } from "./tesi.js";
 
 const fb = initializeApp(firebaseConfig);
 const db = getFirestore(fb), auth = getAuth(fb);
@@ -164,7 +182,7 @@ onAuthStateChanged(auth, u => {
   document.querySelectorAll(".schermo").forEach(s => { if (!ok) s.classList.remove("on"); });
   $("firma").classList.toggle("nascosto", !ok);
   if (u && !ok) $("errAccesso").textContent = "L’indirizzo " + u.email + " non è abilitato alla regia.";
-  if (ok && !avviato) { avviato = true; avvia(); mostra("sSorteggio"); }
+  if (ok && !avviato) { avviato = true; avvia(); mostra("sIntro"); }
 });
 
 /* ---------- Navigazione ---------- */
@@ -193,6 +211,59 @@ function ascoltaVoti(turno) {
     voti = s.docs.map(d => d.data()); disegnaVoto();
   }, errore);
 }
+
+/* ---------- Regole: slide introduttive ---------- */
+const SLIDE = [];
+SLIDE.push(el("div", { class: "slide" }, [
+  el("p", { class: "etichetta", text: "Un minuto per convincere · le regole" }),
+  el("p", { class: "grande t1", text: "Una tesi assurda, un minuto, una mossa segreta." }),
+  el("ol", { class: "passi" }, [
+    ["1", "Il sorteggio.", " Il giocatore riceve la carta: la tesi la vedono tutti, la mossa da usare la conosce solo lui."],
+    ["2", "Il minuto.", " " + DURATA_SECONDI + " secondi per convincerci. Una pausa oltre i " + PAUSA_MASSIMA_SECONDI + " secondi chiude l’intervento."],
+    ["3", "Il voto.", " Dal telefono, con il QR code: quanto vi ha convinto, da 1 a 5, e quale mossa ha usato."]
+  ].map(([n, t, d]) => el("li", {}, [el("b", { text: n }), el("span", {}, [el("strong", { text: t }), el("em", { text: d })])])))
+]));
+SLIDE.push(el("div", { class: "slide" }, [
+  el("p", { class: "etichetta", text: "Un minuto per convincere · il punteggio" }),
+  el("p", { class: "grande t1", text: "Conta la media, non quanti votano." }),
+  el("div", { class: "formula" }, [
+    el("span", { text: "Punti = " }), el("b", { text: "media dei voti × 10" }),
+    el("span", { text: ": da 10 (tutti 1) a 50 (tutti 5). Esempio: voti 4, 4, 3, 5, 4 → media 4,0 → 40 punti." })
+  ]),
+  el("div", { class: "formula" }, [
+    el("span", { text: "Chi chiede la carta Spunto perde " }), el("b", { text: PENALITA_SPUNTO + " punti" }),
+    el("span", { text: ": con media 4,0 si scende da 40 a " + (40 - PENALITA_SPUNTO) + "." })
+  ]),
+  el("p", { class: "tenue", style: "margin-top:3vh", text: "Dopo il voto si scopre la mossa: vediamo quanti l’hanno riconosciuta." })
+]));
+for (let i = 0; i < MOSSE.length; i += 4) {
+  SLIDE.push(el("div", { class: "slide" }, [
+    el("p", { class: "etichetta", text: "Le otto mosse · " + (i / 4 + 1) + " di " + Math.ceil(MOSSE.length / 4) }),
+    el("div", { class: "mosseGriglia" }, MOSSE.slice(i, i + 4).map((m, k) => el("div", { class: "mossaCard" }, [
+      el("p", { class: "nm", text: m }), el("p", { class: "ds", text: DESCRIZIONI_MOSSE[i + k] })
+    ])))
+  ]));
+}
+let slideN = 0;
+const bIndietro = el("button", { class: "chiaro", text: "← Indietro", onclick: () => vaiSlide(slideN - 1) });
+const bAvanti = el("button", { class: "chiaro", text: "Avanti →", onclick: () => vaiSlide(slideN + 1) });
+const pag = el("span", { class: "pag" });
+SLIDE.forEach(s => $("sIntro").appendChild(s));
+$("sIntro").appendChild(el("div", { class: "introNav" }, [bIndietro, bAvanti, pag]));
+function vaiSlide(n) {
+  if (n >= SLIDE.length) { mostra("sSorteggio"); $("nome").focus(); return; }
+  slideN = Math.max(0, n);
+  SLIDE.forEach((s, i) => s.classList.toggle("on", i === slideN));
+  bIndietro.disabled = slideN === 0;
+  bAvanti.textContent = slideN === SLIDE.length - 1 ? "Si gioca: sorteggio →" : "Avanti →";
+  pag.textContent = (slideN + 1) + " / " + SLIDE.length + " · frecce ← →";
+}
+vaiSlide(0);
+document.addEventListener("keydown", e => {
+  if (!$("sIntro").classList.contains("on") || document.activeElement.tagName === "INPUT") return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); vaiSlide(slideN + 1); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); vaiSlide(slideN - 1); }
+});
 
 /* ---------- 1. Sorteggio ---------- */
 let sorteggioInCorso = false;

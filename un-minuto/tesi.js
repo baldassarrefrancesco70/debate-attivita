@@ -3,6 +3,17 @@ export const MOSSE = [
   "Ridefinisci", "Concedi e ribalta", "Il difetto è un pregio", "Fai i conti",
   "Guarda l’alternativa", "Cambia scala", "Parla a chi ascolta", "Racconta una scena"
 ];
+// Le descrizioni delle mosse, come sul foglio delle regole e sulle carte.
+export const DESCRIZIONI_MOSSE = [
+  "Cambia il significato di una parola chiave della tesi.",
+  "Ammetti l’obiezione più ovvia, poi trasformala in un vantaggio.",
+  "Prendi il lato negativo e mostra che è il punto di forza.",
+  "Usa numeri semplici e verificabili, anche fatti al momento.",
+  "Non difendere la tesi: mostra che il contrario è peggio.",
+  "Sposta lo sguardo dal singolo alla società, o dal giorno alla vita.",
+  "Mostra il vantaggio concreto per le persone in aula.",
+  "Fai immaginare una situazione precisa, con dettagli."
+];
 const M = Object.fromEntries(MOSSE.map((m, i) => [m, i]));
 
 export const TESI = [
