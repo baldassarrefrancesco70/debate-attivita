@@ -9,17 +9,17 @@ Piccole web app statiche per le attività di debate in classe, pubblicate con Gi
 | Balloon debate | [`/balloon-debate/`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/) | [`/balloon-debate/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/regia.html) |
 | Tesi, fatto o argomento? | [`/smistamento/`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/) | [`/smistamento/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/regia.html) |
 
-La radice (`index.html`) è il **portale Debate**: una scheda per attività, con il pulsante «Avvia» che apre la regia.
+La radice (`index.html`) è il **portale Debate**: due pulsanti che aprono `attivita/` (l’elenco delle attività, con «Avvia» per la regia) e `lezioni/` (le slide). Lo stile delle tre pagine è in `portale.css`.
 
 ## Aggiungere un’attività
 
 1. Creare una cartella con l’attività (es. `/nuova-attivita/`).
-2. In `index.html`, nell’elenco `ATTIVITA`, aggiungere un blocco con `titolo`, `tipo`, `descrizione`, `regia` (la pagina che apre il pulsante) e, se c’è, `studenti`.
+2. In `attivita/index.html`, nell’elenco `ATTIVITA`, aggiungere un blocco con `titolo`, `tipo`, `descrizione`, `regia` (la pagina che apre il pulsante) e, se c’è, `studenti`.
 3. Nel `config.js` dell’attività, importare Firebase e l’indirizzo del docente da `../firebase-config.js` (comune a tutte le attività).
 
 ## Aggiungere le slide di una lezione
 
-In `index.html`, nell’elenco `SLIDE`, aggiungere un blocco con `lezione`, `titolo` e `link` (quello di Presentazioni Google, File > Condividi > Pubblica sul web).
+In `lezioni/index.html`, nell’elenco `SLIDE`, aggiungere un blocco con `lezione`, `titolo` e `link` (quello di Presentazioni Google, File > Condividi > Pubblica sul web).
 
 ## Regole di Firestore
 

@@ -1,0 +1,39 @@
+/* Stile del portale Debate: pagina iniziale, attivita/ e lezioni/ */
+:root { --scuro:#1F2A44; --chiaro:#F7F4EE; --testo:#3D4558; --accento:#A8462F; --carta:#FFFDF9; --bordo:#D9D3C7; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--chiaro); color:var(--scuro); }
+h1, h2 { font-family:Georgia, serif; }
+a:focus-visible { outline:3px solid var(--accento); outline-offset:3px; }
+header { background:var(--scuro); color:var(--chiaro); padding:48px 24px 44px; }
+.dentro { max-width:980px; margin:0 auto; }
+main { max-width:1028px; margin:0 auto; padding:36px 24px 60px; }
+.etichetta { font-size:15px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:#E8A08C; margin:0; }
+a.etichetta { text-decoration:none; display:inline-block; padding:6px 0; }
+a.etichetta:hover { text-decoration:underline; }
+header h1 { font-size:clamp(40px, 6vw, 64px); margin:10px 0 12px; line-height:1.05; }
+header .sotto { font-size:19px; color:#C9D1E0; margin:0; max-width:620px; line-height:1.45; }
+
+/* I due pulsanti della pagina iniziale */
+.porte { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:24px; }
+.porta { display:flex; flex-direction:column; justify-content:flex-end; min-height:240px; padding:28px; border-radius:18px; text-decoration:none; color:var(--carta); background:var(--accento); }
+.porta.lezioni { background:#1F5F63; }
+.porta:hover { filter:brightness(1.12); }
+.porta .titolo { font-family:Georgia, serif; font-weight:700; font-size:clamp(34px, 4vw, 46px); line-height:1.1; }
+.porta .descr { font-size:18px; line-height:1.4; margin-top:8px; }
+
+/* Gli elenchi a rettangoli lunghi */
+.elenco { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
+.voce { display:flex; align-items:center; gap:24px; padding:18px 22px; background:var(--carta); border:2px solid var(--bordo); border-left:10px solid var(--accento); border-radius:14px; color:var(--scuro); text-decoration:none; }
+a.voce:hover { border-color:var(--accento); }
+.voce .testi { flex:1; }
+.voce .meta { display:block; font-size:13px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; color:var(--accento); margin-bottom:4px; }
+.voce .titolo { display:block; font-family:Georgia, serif; font-weight:700; font-size:24px; line-height:1.2; margin:0; }
+.voce .descr { display:block; color:var(--testo); line-height:1.45; margin:6px 0 0; }
+.voce .azioni { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.avvia { display:block; min-width:130px; text-align:center; text-decoration:none; padding:13px 20px; border-radius:12px; background:var(--scuro); color:var(--chiaro); font-weight:700; font-size:18px; white-space:nowrap; }
+a.avvia:hover { background:#2C3B5E; }
+.studenti { font-size:14px; color:var(--testo); white-space:nowrap; }
+@media (max-width:620px) {
+  .voce { flex-direction:column; align-items:stretch; gap:16px; }
+  .voce .azioni { align-items:stretch; text-align:center; }
+}

@@ -3,128 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Debate · attività</title>
-<link rel="stylesheet" href="quattro-angoli/stile.css">
-<style>
-  body { min-height:100vh; }
-  header { background:var(--scuro); color:var(--chiaro); padding:56px 24px 48px; }
-  header .dentro, main { max-width:980px; margin:0 auto; }
-  header .etichetta { color:#E8A08C; font-size:15px; }
-  header h1 { font-size:clamp(40px, 6vw, 64px); margin:10px 0 12px; line-height:1.05; }
-  header p.sotto { font-size:19px; color:#C9D1E0; margin:0; max-width:620px; line-height:1.45; }
-  main { padding:36px 24px 60px; }
-  .griglia { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:20px; }
-  .scheda { background:var(--carta); border:2px solid var(--bordo); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
-  .fascia { height:10px; display:flex; }
-  .fascia span { flex:1; }
-  .corpo { padding:22px 22px 24px; display:flex; flex-direction:column; flex:1; }
-  .corpo h2 { font-size:26px; margin:0 0 4px; }
-  .corpo .meta { font-size:13px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; color:var(--accento); margin:0 0 12px; }
-  .corpo p.descr { color:var(--testo); line-height:1.5; margin:0 0 22px; flex:1; }
-  a.avvia { display:block; text-align:center; text-decoration:none; padding:14px 18px; border-radius:12px; background:var(--scuro); color:var(--chiaro); font-weight:700; font-size:18px; }
-  a.avvia:hover { background:#2C3B5E; }
-  main h2.sezione { font-size:30px; margin:0 0 18px; }
-  .griglia + h2.sezione { margin-top:48px; }
-  .slide { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
-  .slide a { display:flex; align-items:center; gap:18px; padding:16px 20px; background:var(--carta); border:2px solid var(--bordo); border-left:10px solid var(--accento); border-radius:14px; color:var(--scuro); text-decoration:none; }
-  .slide a:hover { border-color:var(--accento); }
-  .slide .testi { flex:1; }
-  .slide .lezione { display:block; font-size:13px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; color:var(--accento); margin-bottom:4px; }
-  .slide .titolo { font-family:Georgia, serif; font-weight:700; font-size:22px; }
-  .slide .apri { font-weight:700; white-space:nowrap; }
-  a.studenti { display:block; text-align:center; margin-top:12px; font-size:14px; color:var(--testo); }
-</style>
+<title>Debate</title>
+<link rel="stylesheet" href="portale.css">
 </head>
 <body>
 <header>
   <div class="dentro">
     <p class="etichetta">Liceo Classico G.B. Vico · Chieti</p>
     <h1>Debate</h1>
-    <p class="sotto">Le attività da avviare in classe e le slide delle lezioni. «Avvia» apre la regia da proiettare; gli studenti entrano dal QR code.</p>
+    <p class="sotto">Le attività da avviare in classe e le slide delle lezioni.</p>
   </div>
 </header>
 
 <main>
-  <h2 class="sezione">Attività</h2>
-  <div class="griglia" id="griglia"></div>
-  <h2 class="sezione">Slide delle lezioni</h2>
-  <ul class="slide" id="slide"></ul>
+  <nav class="porte">
+    <a class="porta" href="attivita/"><span class="titolo">Attività</span><span class="descr">Giochi ed esercizi da avviare in classe</span></a>
+    <a class="porta lezioni" href="lezioni/"><span class="titolo">Lezioni</span><span class="descr">Le slide di ogni lezione</span></a>
+  </nav>
 </main>
-
-<script>
-// Elenco delle attività: per aggiungerne una, copia un blocco e cambia i valori.
-const ATTIVITA = [
-  {
-    titolo: "Quattro angoli",
-    tipo: "Riscaldamento",
-    descrizione: "Un’affermazione divisiva, quattro angoli dell’aula: ognuno sceglie il suo e lo motiva in due righe. Dalla regia vedi chi sta dove e decidi chi spostare.",
-    regia: "quattro-angoli/regia.html",
-    studenti: "quattro-angoli/"
-  },
-  {
-    titolo: "Un minuto per convincere",
-    tipo: "Gioco · argomentazione",
-    descrizione: "Una tesi assurda sorteggiata, sessanta secondi per difenderla con una mossa segreta. Il pubblico vota dal telefono quanto l’ha convinto e indovina la mossa; la regia tiene la classifica.",
-    regia: "un-minuto/regia.html",
-    studenti: "un-minuto/"
-  },
-  {
-    titolo: "Balloon debate",
-    tipo: "Gioco · argomentazione",
-    descrizione: "La mongolfiera precipita: ognuno difende il suo mestiere per restare a bordo. La classe vota dal telefono chi scende, giro dopo giro, fino al vincitore.",
-    regia: "balloon-debate/regia.html",
-    studenti: "balloon-debate/"
-  },
-  {
-    titolo: "Tesi, fatto o argomento?",
-    tipo: "Smistamento · argomentazione",
-    descrizione: "Un testo alla volta: la classe decide dal telefono se è una tesi, un fatto o un argomento. Prima si discutono le risposte, poi la regia mostra la soluzione; alla fine, i testi più difficili.",
-    regia: "smistamento/regia.html",
-    studenti: "smistamento/"
-  }
-];
-
-// Slide delle lezioni: per aggiungerne una, copia un blocco e cambia i valori.
-// Il link è quello di Presentazioni Google: File > Condividi > Pubblica sul web.
-const SLIDE = [
-  {
-    lezione: "Lezione 1",
-    titolo: "Che cos’è il debate",
-    link: "https://docs.google.com/presentation/d/e/2PACX-1vRnv9NE6FErxmyZMkgcLZXAb0OwE71JoARn9hhw6xhPAKa8HxM8BwnovWKkJCjJLw/pub?start=false&loop=false&delayms=3000"
-  }
-];
-
-const griglia = document.getElementById("griglia");
-for (const a of ATTIVITA) {
-  const scheda = document.createElement("article");
-  scheda.className = "scheda";
-  scheda.innerHTML = `
-    <div class="fascia"><span class="c0"></span><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
-    <div class="corpo">
-      <p class="meta"></p>
-      <h2></h2>
-      <p class="descr"></p>
-      <a class="avvia">Avvia</a>
-      <a class="studenti">Pagina studenti</a>
-    </div>`;
-  scheda.querySelector(".meta").textContent = a.tipo;
-  scheda.querySelector("h2").textContent = a.titolo;
-  scheda.querySelector(".descr").textContent = a.descrizione;
-  scheda.querySelector(".avvia").href = a.regia;
-  const s = scheda.querySelector(".studenti");
-  if (a.studenti) s.href = a.studenti; else s.remove();
-  griglia.appendChild(scheda);
-}
-
-const elenco = document.getElementById("slide");
-for (const s of SLIDE) {
-  const voce = document.createElement("li");
-  voce.innerHTML = `<a target="_blank" rel="noopener"><span class="testi"><span class="lezione"></span><span class="titolo"></span></span><span class="apri">Apri →</span></a>`;
-  voce.querySelector(".lezione").textContent = s.lezione;
-  voce.querySelector(".titolo").textContent = s.titolo;
-  voce.querySelector("a").href = s.link;
-  elenco.appendChild(voce);
-}
-</script>
 </body>
 </html>

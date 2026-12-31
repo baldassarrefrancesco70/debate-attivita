@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debate · lezioni</title>
+<link rel="stylesheet" href="../portale.css">
+</head>
+<body>
+<header>
+  <div class="dentro">
+    <a class="etichetta" href="../">← Debate</a>
+    <h1>Lezioni</h1>
+    <p class="sotto">Le slide si aprono in una nuova scheda.</p>
+  </div>
+</header>
+
+<main>
+  <ul class="elenco" id="elenco"></ul>
+</main>
+
+<script>
+// Slide delle lezioni: per aggiungerne una, copia un blocco e cambia i valori.
+// Il link è quello di Presentazioni Google: File > Condividi > Pubblica sul web.
+const SLIDE = [
+  {
+    lezione: "Lezione 1",
+    titolo: "Che cos’è il debate",
+    link: "https://docs.google.com/presentation/d/e/2PACX-1vRnv9NE6FErxmyZMkgcLZXAb0OwE71JoARn9hhw6xhPAKa8HxM8BwnovWKkJCjJLw/pub?start=false&loop=false&delayms=3000"
+  }
+];
+
+const elenco = document.getElementById("elenco");
+for (const s of SLIDE) {
+  const voce = document.createElement("li");
+  voce.innerHTML = `<a class="voce" target="_blank" rel="noopener"><span class="testi"><span class="meta"></span><span class="titolo"></span></span><span class="avvia">Apri</span></a>`;
+  voce.querySelector(".meta").textContent = s.lezione;
+  voce.querySelector(".titolo").textContent = s.titolo;
+  voce.querySelector("a").href = s.link;
+  elenco.appendChild(voce);
+}
+</script>
+</body>
+</html>

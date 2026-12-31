@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debate · attività</title>
+<link rel="stylesheet" href="../portale.css">
+</head>
+<body>
+<header>
+  <div class="dentro">
+    <a class="etichetta" href="../">← Debate</a>
+    <h1>Attività</h1>
+    <p class="sotto">«Avvia» apre la regia da proiettare; gli studenti entrano dal QR code.</p>
+  </div>
+</header>
+
+<main>
+  <ul class="elenco" id="elenco"></ul>
+</main>
+
+<script>
+// Elenco delle attività: per aggiungerne una, copia un blocco e cambia i valori.
+const ATTIVITA = [
+  {
+    titolo: "Quattro angoli",
+    tipo: "Riscaldamento",
+    descrizione: "Un’affermazione divisiva, quattro angoli dell’aula: ognuno sceglie il suo e lo motiva in due righe. Dalla regia vedi chi sta dove e decidi chi spostare.",
+    regia: "../quattro-angoli/regia.html",
+    studenti: "../quattro-angoli/"
+  },
+  {
+    titolo: "Un minuto per convincere",
+    tipo: "Gioco · argomentazione",
+    descrizione: "Una tesi assurda sorteggiata, sessanta secondi per difenderla con una mossa segreta. Il pubblico vota dal telefono quanto l’ha convinto e indovina la mossa; la regia tiene la classifica.",
+    regia: "../un-minuto/regia.html",
+    studenti: "../un-minuto/"
+  },
+  {
+    titolo: "Balloon debate",
+    tipo: "Gioco · argomentazione",
+    descrizione: "La mongolfiera precipita: ognuno difende il suo mestiere per restare a bordo. La classe vota dal telefono chi scende, giro dopo giro, fino al vincitore.",
+    regia: "../balloon-debate/regia.html",
+    studenti: "../balloon-debate/"
+  },
+  {
+    titolo: "Tesi, fatto o argomento?",
+    tipo: "Smistamento · argomentazione",
+    descrizione: "Un testo alla volta: la classe decide dal telefono se è una tesi, un fatto o un argomento. Prima si discutono le risposte, poi la regia mostra la soluzione; alla fine, i testi più difficili.",
+    regia: "../smistamento/regia.html",
+    studenti: "../smistamento/"
+  }
+];
+
+const elenco = document.getElementById("elenco");
+for (const a of ATTIVITA) {
+  const voce = document.createElement("li");
+  voce.className = "voce";
+  voce.innerHTML = `
+    <div class="testi"><span class="meta"></span><h2 class="titolo"></h2><p class="descr"></p></div>
+    <div class="azioni"><a class="avvia">Avvia</a><a class="studenti">Pagina studenti</a></div>`;
+  voce.querySelector(".meta").textContent = a.tipo;
+  voce.querySelector(".titolo").textContent = a.titolo;
+  voce.querySelector(".descr").textContent = a.descrizione;
+  voce.querySelector(".avvia").href = a.regia;
+  const s = voce.querySelector(".studenti");
+  if (a.studenti) s.href = a.studenti; else s.remove();
+  elenco.appendChild(voce);
+}
+</script>
+</body>
+</html>
