@@ -229,7 +229,8 @@ function disegna() {
   if (stato.fase === "iscrizione") return disegnaIscrizione(p);
   if (stato.fase === "fine") return disegnaFine(p);
   const giro = { giro1: 1, giro2: 2, finale: 3 }[stato.fase];
-  const lista = Object.entries(stato.mongolfiere).filter(([, m]) => m.giro === giro);
+  const lista = Object.entries(stato.mongolfiere).filter(([, m]) => m.giro === giro)
+    .sort(([a], [b]) => a.localeCompare(b, "it", { numeric: true })); // Firestore non conserva l’ordine delle chiavi
   const t = TEMPI[stato.fase] || {};
   p.appendChild(el("p", { class: "etichetta chiara", text: "Balloon debate · " + NOMI_FASE[stato.fase] }));
   p.appendChild(el("p", { class: "titolo", text: giro === 3 ? "Chi resta a bordo?" : "Chi deve scendere?" }));
