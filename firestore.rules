@@ -123,5 +123,29 @@ service cloud.firestore {
         && request.resource.data.scelte.toSet().size() == request.resource.data.scelte.size()
         && mongolfieraVotata().passeggeri.hasAll(request.resource.data.scelte);
     }
+
+    // =============== Tesi, fatto o argomento? ===============
+
+    function statoSmistamento() {
+      return get(/databases/$(database)/documents/smistamento/stato).data;
+    }
+
+    match /smistamento/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una risposta per telefono e per testo, solo mentre quel testo è aperto
+    match /smistamento_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'indice', 'categoria', 't'])
+        && request.resource.data.categoria is int
+        && request.resource.data.categoria >= 0 && request.resource.data.categoria <= 2
+        && request.resource.data.t == request.time
+        && statoSmistamento().fase == 'risposte'
+        && request.resource.data.partita == statoSmistamento().partita
+        && request.resource.data.indice == statoSmistamento().indice;
+    }
   }
 }

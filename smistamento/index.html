@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesi, fatto o argomento?</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 40px; }
+  .num { color:var(--testo); font-size:15px; margin:4px 0 10px; }
+  .testo { font-family:Georgia, serif; font-size:22px; line-height:1.4; background:var(--carta); border-radius:14px; padding:18px; margin:0 0 18px; border-left:6px solid var(--accento); }
+  .cat { display:block; width:100%; text-align:left; padding:14px 16px; margin-bottom:10px; font-weight:400; }
+  .cat b { display:block; font-size:20px; }
+  .cat span { font-size:15px; color:var(--testo); }
+  .cat.sel { background:var(--scuro); color:var(--chiaro); } .cat.sel span { color:#C9D1E0; }
+  .msg { font-size:18px; line-height:1.45; }
+  .esito { border-radius:14px; padding:16px 18px; margin:6px 0 16px; font-size:18px; }
+  .esito.ok { background:#DDEFE6; } .esito.no { background:#F7D9CA; }
+  .esito b { display:block; font-size:22px; margin-bottom:4px; }
+  .punti { font-family:Georgia, serif; font-size:64px; font-weight:700; color:var(--accento); margin:10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="etichetta">Tesi, fatto o argomento?</p>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+import { CATEGORIE, TESTI } from "./testi.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("sm_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("sm_id", CID); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const chiave = (s, i) => "sm_" + s.partita + "_" + i;
+function mieRisposte(s) { // { indice: categoria } salvate su questo telefono
+  const r = {}; TESTI.forEach((t, i) => { const v = memoria(chiave(s, i)); if (v !== null) r[i] = Number(v); }); return r;
+}
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "smistamento", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function disegna(forza) {
+  const f = stato ? [stato.partita, stato.indice, stato.fase, memoria(chiave(stato, stato.indice))].join("|") : "vuoto";
+  if (!forza && f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato || stato.indice < 0) { app.appendChild(el("p", { class: "msg", text: "Si comincia tra poco. Tieni aperta questa pagina." })); return; }
+  if (stato.indice >= TESTI.length) return fine();
+  const i = stato.indice, t = TESTI[i], mia = memoria(chiave(stato, i));
+  app.appendChild(el("p", { class: "num", text: "Testo " + (i + 1) + " di " + TESTI.length }));
+  app.appendChild(el("p", { class: "testo", text: t.testo }));
+
+  if (stato.fase === "soluzione") {
+    const giusto = mia !== null && Number(mia) === t.cat;
+    app.appendChild(el("div", { class: "esito " + (giusto ? "ok" : "no") }, [
+      el("b", { text: mia === null ? "Non hai risposto" : (giusto ? "Giusto!" : "Non proprio") }),
+      el("span", { text: "È " + ["una tesi", "un fatto", "un argomento"][t.cat] + "." })
+    ]));
+    app.appendChild(el("p", { class: "msg", text: t.nota }));
+    return;
+  }
+  if (mia !== null) {
+    app.appendChild(el("p", { class: "msg", text: "Hai risposto: " + CATEGORIE[Number(mia)].nome + ". " +
+      (stato.fase === "distribuzione" ? "Guarda lo schermo: come ha risposto la classe?" : "Aspetta gli altri.") }));
+    return;
+  }
+  if (stato.fase !== "risposte") { app.appendChild(el("p", { class: "msg", text: "Le risposte per questo testo sono chiuse. Guarda lo schermo." })); return; }
+  const err = el("div", { class: "err" });
+  CATEGORIE.forEach((c, k) => app.appendChild(el("button", { class: "cat", type: "button", onclick: async ev => {
+    app.querySelectorAll(".cat").forEach(b => { b.disabled = true; });
+    ev.currentTarget.classList.add("sel");
+    try {
+      await setDoc(doc(db, "smistamento_risposte", stato.partita + "_" + i + "_" + CID), { partita: stato.partita, indice: i, categoria: k, t: serverTimestamp() });
+      memoria(chiave(stato, i), String(k)); disegna(true);
+    } catch (e) {
+      app.querySelectorAll(".cat").forEach(b => { b.disabled = false; b.classList.remove("sel"); });
+      err.textContent = "Risposta non inviata: forse le risposte sono chiuse.";
+    }
+  } }, [el("b", { text: c.nome }), el("span", { text: c.def })])));
+  app.appendChild(err);
+}
+
+function fine() {
+  const r = mieRisposte(stato);
+  const giuste = TESTI.filter((t, i) => r[i] === t.cat).length;
+  app.appendChild(el("p", { class: "msg", text: "Fine! Hai indovinato" }));
+  app.appendChild(el("p", { class: "punti", text: giuste + " su " + TESTI.length }));
+  app.appendChild(el("p", { class: "msg", text: "Ricorda: una tesi da sola non è ancora un argomento." }));
+}
+</script>
+</body>
+</html>
