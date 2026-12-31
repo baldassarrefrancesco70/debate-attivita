@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon debate</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 40px; }
+  h1 { font-size:26px; margin:6px 0 16px; }
+  .testa { display:flex; align-items:center; justify-content:space-between; }
+  .testa img { width:44px; }
+  input[type=text] { width:100%; font-size:18px; }
+  .invia { width:100%; margin-top:18px; font-size:18px; padding:16px; }
+  .msg { font-size:18px; line-height:1.45; }
+  .mio { display:flex; gap:16px; align-items:center; background:var(--carta); border-radius:16px; padding:16px; margin:10px 0 18px; border-left:8px solid var(--accento); }
+  .mio img { width:84px; height:84px; }
+  .mio .m { font-family:Georgia, serif; font-size:26px; font-weight:700; margin:0; }
+  .mio .g { margin:4px 0 0; color:var(--testo); }
+  .mio.sceso { border-left-color:#B9B2A5; opacity:.75; }
+  .lista { display:grid; gap:10px; margin-top:10px; }
+  .pass { display:flex; gap:12px; align-items:center; text-align:left; width:100%; padding:10px 12px; font-weight:400; }
+  .pass img { width:48px; height:48px; }
+  .pass b { display:block; font-size:17px; }
+  .pass.sel { background:var(--scuro); color:var(--chiaro); }
+  .avviso { background:#ECE7DD; border-radius:10px; padding:12px 14px; margin:12px 0; font-size:16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="testa"><p class="etichetta">Balloon debate</p><img src="img/mongolfiera.png" alt=""></div>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("bd_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("bd_id", CID); }
+// Codice segreto del telefono: lo legge solo il docente, serve alle regole per accettare un voto solo da chi lo ha iscritto
+let SEGRETO = memoria("bd_segreto");
+if (!SEGRETO) { SEGRETO = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(36)).join(""); memoria("bd_segreto", SEGRETO); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const img = file => el("img", { src: "img/" + file, alt: "" });
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "balloon", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function chiaveVoto(id) { return stato.partita + "-" + id; }
+
+function disegna() {
+  const me = stato && stato.giocatori ? stato.giocatori[CID] : null;
+  const f = JSON.stringify([stato && stato.partita, stato && stato.fase, stato && stato.aperti, me, stato && stato.vincitore,
+    memoria("bd_iscritto_" + (stato && stato.partita))]);
+  if (f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "Il gioco non è ancora iniziato." })); return; }
+
+  // 1. Iscrizione
+  if (!me) {
+    if (memoria("bd_iscritto_" + stato.partita)) {
+      app.appendChild(el("p", { class: "msg", text: stato.fase === "iscrizione"
+        ? "Sei iscritto. Aspetta: tra poco scopri il tuo mestiere e la tua mongolfiera."
+        : "Il gioco è già partito senza di te: chiedi al docente di aggiungerti." }));
+      return;
+    }
+    if (stato.fase !== "iscrizione") { app.appendChild(el("p", { class: "msg", text: "Le iscrizioni sono chiuse." })); return; }
+    return iscrizione();
+  }
+
+  // 2. Il mio passeggero
+  const m = stato.mongolfiere[me.mongolfiera];
+  app.appendChild(el("div", { class: "mio" + (me.aBordo ? "" : " sceso") }, [img(me.img), el("div", {}, [
+    el("p", { class: "m", text: me.mestiere }),
+    el("p", { class: "g", text: me.aBordo ? "A bordo della mongolfiera " + (m ? m.nome : me.mongolfiera) : "Sei sceso: ora voti per gli altri" })
+  ])]));
+
+  if (stato.fase === "fine") {
+    const v = stato.vincitore && stato.giocatori[stato.vincitore];
+    app.appendChild(el("p", { class: "msg", text: v ? "Ha vinto " + v.nome + " (" + v.mestiere + ")!" : "Fine del gioco." }));
+    return;
+  }
+
+  // 3. Voti aperti
+  const aperti = (stato.aperti || []).map(k => k.split("-").slice(1).join("-")).filter(id => stato.mongolfiere[id]);
+  const suDiMe = aperti.find(id => stato.mongolfiere[id].passeggeri.includes(CID));
+  if (suDiMe) app.appendChild(el("div", { class: "avviso", text: "Si sta votando sulla tua mongolfiera. Incrocia le dita!" }));
+  const posso = aperti.filter(id => {
+    const mm = stato.mongolfiere[id];
+    if (mm.passeggeri.includes(CID)) return false;
+    if (memoria("bd_votato_" + chiaveVoto(id))) return false;
+    return !mm.pubblico || mm.pubblico.includes(me.gruppo);
+  });
+  if (posso.length) return vota(posso[0]);
+  if (!suDiMe) app.appendChild(el("p", { class: "msg", text: aperti.length
+    ? "Voto registrato. Aspetta il risultato."
+    : (me.aBordo ? "Preparati a convincere gli altri: sei indispensabile." : "Ascolta bene: al prossimo voto tocca a te decidere.") }));
+}
+
+function iscrizione() {
+  const nome = el("input", { type: "text", maxlength: "40", placeholder: "Nome e iniziale del cognome" });
+  nome.value = memoria("bd_nome") || "";
+  const err = el("div", { class: "err" });
+  const b = el("button", { class: "invia pieno", type: "button", text: "Salgo a bordo" });
+  b.onclick = async () => {
+    const n = nome.value.replace(/\s+/g, " ").trim();
+    if (!n) { err.textContent = "Scrivi il tuo nome."; return; }
+    b.disabled = true;
+    try {
+      await setDoc(doc(db, "balloon_iscritti", stato.partita + "_" + CID), { partita: stato.partita, id: CID, nome: n.slice(0, 40), segreto: SEGRETO, t: serverTimestamp() });
+      memoria("bd_nome", n); memoria("bd_iscritto_" + stato.partita, "1"); firma = ""; disegna();
+    } catch (e) { b.disabled = false; err.textContent = "Iscrizione non riuscita: forse sei già iscritto, o le iscrizioni sono chiuse."; }
+  };
+  [el("h1", { text: "Come ti chiami?" }), nome, b, err].forEach(x => app.appendChild(x));
+}
+
+function vota(id) {
+  const m = stato.mongolfiere[id];
+  const finale = m.giro === 3;
+  const k = finale ? 1 : m.eliminare;
+  const scelte = new Set();
+  app.appendChild(el("h1", { text: finale ? "Chi resta a bordo?" : "Chi deve scendere?" }));
+  app.appendChild(el("p", { class: "msg", text: finale
+    ? "Scegli una persona: chi prende più voti vince."
+    : "Mongolfiera " + m.nome + ": scegli " + k + (k === 1 ? " passeggero." : " passeggeri.") }));
+  const vivi = m.passeggeri.filter(p => stato.giocatori[p] && stato.giocatori[p].aBordo);
+  const err = el("div", { class: "err" });
+  const bottoni = vivi.map(p => {
+    const g = stato.giocatori[p];
+    const b = el("button", { class: "pass", type: "button" }, [img(g.img), el("span", {}, [el("b", { text: g.mestiere }), el("span", { text: g.nome })])]);
+    b.onclick = () => {
+      if (scelte.has(p)) scelte.delete(p);
+      else { if (scelte.size >= k) { if (k === 1) { scelte.clear(); } else return; } scelte.add(p); }
+      bottoni.forEach((x, i) => x.classList.toggle("sel", scelte.has(vivi[i])));
+    };
+    return b;
+  });
+  const invia = el("button", { class: "invia pieno", type: "button", text: "Invia il voto" });
+  invia.onclick = async () => {
+    if (scelte.size !== k) { err.textContent = "Scegli " + k + (k === 1 ? " persona." : " persone."); return; }
+    invia.disabled = true;
+    const key = chiaveVoto(id);
+    try {
+      await setDoc(doc(db, "balloon_voti", key + "_" + CID), { partita: stato.partita, voto: key, scelte: [...scelte], cid: CID, segreto: SEGRETO, t: serverTimestamp() });
+      memoria("bd_votato_" + key, "1"); firma = ""; disegna();
+    } catch (e) { invia.disabled = false; err.textContent = "Voto non inviato: il voto potrebbe essere chiuso, oppure hai già votato."; }
+  };
+  app.appendChild(el("div", { class: "lista" }, bottoni));
+  app.appendChild(invia); app.appendChild(err);
+}
+</script>
+</body>
+</html>

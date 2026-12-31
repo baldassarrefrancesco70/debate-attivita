@@ -69,5 +69,59 @@ service cloud.firestore {
     match /minuto_turni/{id} {
       allow read, write: if isDocente();
     }
+
+    // =============== Balloon debate ===============
+
+    function statoBalloon() {
+      return get(/databases/$(database)/documents/balloon/stato).data;
+    }
+
+    // Stato del gioco: mongolfiere, mestieri e nomi. Lo leggono i telefoni, lo scrive solo il docente.
+    match /balloon/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Iscrizioni: una per telefono e per partita, solo a iscrizioni aperte.
+    // "segreto" è un codice del telefono, leggibile solo dal docente
+    match /balloon_iscritti/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'id', 'nome', 'segreto', 't'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40
+        && request.resource.data.id is string && request.resource.data.id.size() <= 64
+        && request.resource.data.segreto is string
+        && request.resource.data.segreto.size() >= 8 && request.resource.data.segreto.size() <= 64
+        && request.resource.data.t == request.time
+        && statoBalloon().fase == 'iscrizione'
+        && request.resource.data.partita == statoBalloon().partita
+        && id == string(request.resource.data.partita) + '_' + request.resource.data.id;
+    }
+
+    // La mongolfiera di cui si parla in un voto ("3-M1" -> "M1")
+    function mongolfieraVotata() {
+      return statoBalloon().mongolfiere[request.resource.data.voto.split('-')[1]];
+    }
+
+    // Voti: uno per telefono e per votazione, solo mentre quella votazione è aperta,
+    // solo da un telefono iscritto a questa partita e non a bordo,
+    // con tanti nomi diversi quanti ne devono scendere (in finale uno)
+    match /balloon_voti/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'voto', 'scelte', 'cid', 'segreto', 't'])
+        && request.resource.data.t == request.time
+        && request.resource.data.partita == statoBalloon().partita
+        && request.resource.data.voto in statoBalloon().aperti
+        && id == request.resource.data.voto + '_' + request.resource.data.cid
+        && request.resource.data.cid in statoBalloon().giocatori
+        && request.resource.data.segreto == get(/databases/$(database)/documents/balloon_iscritti/$(string(request.resource.data.partita) + '_' + request.resource.data.cid)).data.segreto
+        && !(request.resource.data.cid in mongolfieraVotata().passeggeri)
+        && request.resource.data.scelte is list
+        && request.resource.data.scelte.size() == (mongolfieraVotata().giro == 3 ? 1 : mongolfieraVotata().eliminare)
+        && request.resource.data.scelte.toSet().size() == request.resource.data.scelte.size()
+        && mongolfieraVotata().passeggeri.hasAll(request.resource.data.scelte);
+    }
   }
 }

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon debate — regia</title>
+<link rel="stylesheet" href="stile.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  nav { display:flex; gap:8px; align-items:center; padding:10px 20px; background:#ECE7DD; flex-wrap:wrap; }
+  nav .spazio { flex:1; }
+  nav .fase { font-weight:700; color:var(--accento); }
+  #palco { flex:1; position:relative; background:var(--scuro); color:var(--chiaro); padding:3.5vh 4vw 16vh; overflow:auto; }
+  .etichetta.chiara { color:#E8A08C; font-size:clamp(15px, 1.4vw, 22px); }
+  .titolo { font-family:Georgia, serif; font-weight:700; font-size:clamp(30px, 3.6vw, 64px); margin:1vh 0 2vh; line-height:1.15; }
+  .tenue { color:#C9D1E0; font-size:clamp(16px, 1.5vw, 24px); margin:0; }
+  .riga { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:2vh; }
+  #palco button { background:var(--carta); font-size:clamp(14px, 1.2vw, 19px); }
+  #palco button.accento { background:var(--accento); color:var(--carta); border-color:var(--accento); }
+  #palco input[type=number] { font-size:clamp(16px, 1.4vw, 22px); padding:6px 8px; border-radius:8px; border:2px solid var(--bordo); }
+  /* iscrizione */
+  .iscr { display:grid; grid-template-columns:1.2fr 1fr; gap:4vw; align-items:start; }
+  .qr { background:var(--carta); border-radius:20px; padding:2.5vh; text-align:center; color:var(--scuro); position:relative; z-index:1; }
+  .qr img { width:100%; max-width:min(46vh, 420px); height:auto; image-rendering:pixelated; }
+  .qr .url { font-size:13px; word-break:break-all; color:var(--testo); }
+  .conto { font-family:Georgia, serif; font-size:clamp(60px, 8vw, 140px); font-weight:700; color:#E8A08C; line-height:1; margin:2vh 0 0; }
+  .nomi { display:flex; flex-wrap:wrap; gap:8px; margin-top:2vh; }
+  .nomi span { background:#2E3B5C; border-radius:20px; padding:6px 12px; font-size:clamp(14px, 1.2vw, 18px); }
+  /* mongolfiere */
+  .griglia { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:18px; margin-top:2vh; }
+  .mong { background:var(--carta); color:var(--scuro); border-radius:16px; padding:16px 18px; position:relative; }
+  .mong.voto { outline:6px solid #E8A08C; }
+  .mong .h { display:flex; align-items:center; gap:12px; }
+  .mong .h img { width:46px; }
+  .mong .h b { font-family:Georgia, serif; font-size:clamp(22px, 2vw, 32px); }
+  .mong .pub { font-size:14px; color:var(--testo); margin:4px 0 8px; }
+  .pas { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid #ECE7DD; }
+  .pas img { width:40px; height:40px; }
+  .pas .t { flex:1; } .pas .t b { display:block; font-size:16px; } .pas .t span { font-size:14px; color:var(--testo); }
+  .pas.giu { opacity:.38; } .pas.giu b { text-decoration:line-through; }
+  .pas .n { font-family:Georgia, serif; font-weight:700; font-size:20px; color:var(--accento); min-width:2ch; text-align:right; }
+  .pas button { font-size:12px !important; padding:4px 8px; border-width:1px; }
+  .mong .stato { font-size:14px; font-weight:700; margin:8px 0 0; color:var(--accento); }
+  .mong .az { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .mong .az button { font-size:14px !important; padding:7px 12px; }
+  /* finale */
+  .vincitore { text-align:center; margin-top:4vh; }
+  .vincitore img.p { width:min(30vh, 260px); }
+  .vincitore .nome { font-family:Georgia, serif; font-weight:700; font-size:clamp(40px, 6vw, 100px); margin:1vh 0; }
+  .mongolfiera-deco { position:absolute; right:4vw; top:3vh; width:min(10vw, 120px); opacity:.9; pointer-events:none; }
+  /* cronometro */
+  #crono { position:fixed; left:20px; bottom:20px; background:var(--carta); color:var(--scuro); border-radius:16px; padding:10px 18px; display:flex; gap:14px; align-items:center; box-shadow:0 6px 30px rgba(0,0,0,.35); z-index:5; }
+  #crono .t { font-family:Georgia, serif; font-weight:700; font-size:44px; font-variant-numeric:tabular-nums; min-width:3.2ch; text-align:center; }
+  #crono .t.fine { color:var(--accento); }
+  #crono button { font-size:14px; padding:6px 10px; }
+  .firma { position:fixed; right:3vw; bottom:2.5vh; width:min(22vw, 300px); pointer-events:none; }
+  .firma img { width:100%; display:block; } .firma p { margin:6px 0 0; color:#C9D1E0; font-size:clamp(13px, 1.1vw, 18px); }
+  #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
+  .nascosto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="accesso">
+  <img src="img/mongolfiera.png" alt="" style="width:110px">
+  <p class="etichetta">Balloon debate · regia</p>
+  <h1>Accedi per guidare il gioco</h1>
+  <button class="pieno" id="entra">Accedi con Google</button>
+  <p class="err" id="errAccesso"></p>
+</div>
+<nav id="nav" class="nascosto">
+  <span class="fase" id="fase"></span>
+  <button id="bCrono">Cronometro</button>
+  <span class="spazio"></span>
+  <span class="err" id="err"></span>
+  <button id="nuova">Nuova partita</button>
+  <button id="esci">Esci</button>
+</nav>
+<div id="crono" class="nascosto">
+  <span class="t" id="ct">1:00</span>
+  <span id="cpreset"></span>
+  <button id="cvia">Via</button><button id="cchiudi">×</button>
+</div>
+<section id="palco" class="nascosto"></section>
+<div class="firma nascosto" id="firma"><img src="img/linea-chiara-lunga.png" alt=""><p>francescobaldassarre</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig, EMAIL_DOCENTE, PASSEGGERI_PER_MONGOLFIERA, TEMPI } from "./config.js";
+import { SET } from "./mestieri.js";
+import { formaPrimoGiro, formaSecondoGiro, formaFinale, conta } from "./logica.js";
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb), auth = getAuth(fb);
+const rif = doc(db, "balloon", "stato");
+const $ = id => document.getElementById(id);
+const URL_GIOCO = new URL("./", location.href).href;
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const img = (file, cls) => el("img", { src: "img/" + file, alt: "", class: cls || "" });
+const errore = e => { $("err").textContent = e && e.message ? e.message : String(e); };
+const NOMI_FASE = { iscrizione: "Iscrizioni aperte", giro1: "Primo giro", giro2: "Secondo giro: mongolfiere mescolate", finale: "Finale", fine: "Fine" };
+
+/* ---------- Accesso ---------- */
+$("entra").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("errAccesso").textContent = e.message; });
+$("esci").onclick = () => signOut(auth);
+let avviato = false;
+onAuthStateChanged(auth, u => {
+  const ok = u && u.email === EMAIL_DOCENTE;
+  ["nav", "palco", "firma"].forEach(id => $(id).classList.toggle("nascosto", !ok));
+  $("accesso").classList.toggle("nascosto", !!ok);
+  if (u && !ok) $("errAccesso").textContent = "L’indirizzo " + u.email + " non è abilitato alla regia.";
+  if (ok && !avviato) { avviato = true; avvia(); }
+});
+
+/* ---------- Dati ---------- */
+let stato = null, iscritti = [], voti = {}, stopIscritti = null, stopVoti = {};
+function avvia() {
+  onSnapshot(rif, s => {
+    const prima = stato && stato.partita;
+    stato = s.exists() ? s.data() : null;
+    if (!stato) { nuovaPartita(1); return; }
+    if (stato.partita !== prima) ascoltaIscritti();
+    sincronizzaVoti(); disegna();
+  }, errore);
+}
+function ascoltaIscritti() {
+  if (stopIscritti) stopIscritti();
+  stopIscritti = onSnapshot(query(collection(db, "balloon_iscritti"), where("partita", "==", stato.partita)), s => {
+    iscritti = s.docs.map(d => d.data()); disegna();
+  }, errore);
+}
+function sincronizzaVoti() { // ascolta i voti di ogni mongolfiera aperta o chiusa da poco
+  Object.keys(stato.mongolfiere || {}).forEach(id => {
+    const key = stato.partita + "-" + id;
+    if (stopVoti[key]) return;
+    stopVoti[key] = onSnapshot(query(collection(db, "balloon_voti"), where("voto", "==", key)), s => {
+      voti[key] = s.docs.map(d => d.data()); disegna();
+    }, errore);
+  });
+}
+async function nuovaPartita(n) {
+  Object.values(stopVoti).forEach(f => f()); stopVoti = {}; voti = {};
+  await setDoc(rif, { partita: n, fase: "iscrizione", giocatori: {}, mongolfiere: {}, aperti: [], vincitore: null, t: serverTimestamp() });
+}
+$("nuova").onclick = () => { if (confirm("Iniziare una nuova partita? Le iscrizioni ripartono da zero.")) nuovaPartita((stato ? stato.partita : 0) + 1).catch(errore); };
+
+/* ---------- Azioni ---------- */
+async function formaMongolfiere(numero) {
+  if (iscritti.length < 4) { errore("Servono almeno 4 iscritti."); return; }
+  const { giocatori, mongolfiere } = formaPrimoGiro(iscritti.map(i => ({ id: i.id, nome: i.nome })), SET, numero);
+  await updateDoc(rif, { fase: "giro1", giocatori, mongolfiere, aperti: [] });
+}
+async function aggiungiRitardatari() {
+  const nuovi = iscritti.filter(i => !stato.giocatori[i.id]);
+  if (!nuovi.length) return;
+  const usati = new Set(Object.values(stato.giocatori).map(g => g.mestiere));
+  const liberi = SET.flat().filter(m => !usati.has(m.nome));
+  const g1 = Object.entries(stato.mongolfiere).filter(([, m]) => m.giro === 1 && m.stato === "attesa");
+  if (!g1.length) { errore("Nessuna mongolfiera del primo giro è ancora in attesa."); return; }
+  const agg = {};
+  nuovi.forEach((p, i) => {
+    const [id, m] = g1.sort((a, b) => a[1].passeggeri.length - b[1].passeggeri.length)[0];
+    const mest = liberi[i] || SET.flat()[i % 36];
+    agg["giocatori." + p.id] = { nome: p.nome, mestiere: mest.nome, img: mest.img, gruppo: id, mongolfiera: id, aBordo: true };
+    m.passeggeri.push(p.id);
+    agg["mongolfiere." + id + ".passeggeri"] = m.passeggeri;
+    agg["mongolfiere." + id + ".eliminare"] = Math.floor(m.passeggeri.length / 2);
+  });
+  await updateDoc(rif, agg);
+}
+async function apriVoto(id) {
+  await updateDoc(rif, { ["mongolfiere." + id + ".stato"]: "voto", aperti: arrayUnion(stato.partita + "-" + id) });
+}
+async function chiudiVoto(id) {
+  const m = stato.mongolfiere[id], key = stato.partita + "-" + id;
+  const k = m.giro === 3 ? 1 : m.eliminare;
+  const r = conta(voti[key] || [], m.passeggeri, k);
+  const agg = { aperti: arrayRemove(key), ["mongolfiere." + id + ".stato"]: "chiusa",
+    ["mongolfiere." + id + ".esito"]: { conteggi: r.conteggi, decisi: r.decisi, pari: r.pari, posti: r.posti, voti: (voti[key] || []).length } };
+  if (m.giro === 3) { if (!r.pari.length) { agg.vincitore = r.decisi[0] || null; agg.fase = "fine"; } }
+  else r.decisi.forEach(p => { agg["giocatori." + p + ".aBordo"] = false; });
+  await updateDoc(rif, agg);
+}
+async function risolviPari(id, p) {
+  const m = stato.mongolfiere[id], e = m.esito;
+  const decisi = e.decisi.concat([p]);
+  const posti = e.posti - 1;
+  const agg = { ["mongolfiere." + id + ".esito.decisi"]: decisi, ["mongolfiere." + id + ".esito.posti"]: posti,
+                ["mongolfiere." + id + ".esito.pari"]: posti > 0 ? e.pari.filter(x => x !== p) : [] };
+  if (m.giro === 3) { agg.vincitore = p; agg.fase = "fine"; } else agg["giocatori." + p + ".aBordo"] = false;
+  await updateDoc(rif, agg);
+}
+async function secondoGiro(numero) {
+  const nuove = formaSecondoGiro(stato.giocatori, numero);
+  const agg = { fase: "giro2", aperti: [] };
+  Object.entries(nuove).forEach(([id, m]) => { agg["mongolfiere." + id] = m; m.passeggeri.forEach(p => { agg["giocatori." + p + ".mongolfiera"] = id; }); });
+  await updateDoc(rif, agg);
+}
+async function finale() {
+  const f = formaFinale(stato.giocatori);
+  const agg = { fase: "finale", aperti: [], "mongolfiere.F": f.F };
+  f.F.passeggeri.forEach(p => { agg["giocatori." + p + ".mongolfiera"] = "F"; });
+  await updateDoc(rif, agg);
+}
+
+/* ---------- Disegno ---------- */
+let qrHtml = "";
+try { const q = qrcode(0, "M"); q.addData(URL_GIOCO); q.make(); qrHtml = q.createImgTag(10, 4); } catch (e) { qrHtml = ""; }
+
+function disegna() {
+  if (!stato) return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#palco") && document.activeElement.tagName === "INPUT") return;
+  $("fase").textContent = NOMI_FASE[stato.fase] || "";
+  const p = $("palco"); p.innerHTML = "";
+  p.appendChild(img("mongolfiera-chiara.png", "mongolfiera-deco"));
+  if (stato.fase === "iscrizione") return disegnaIscrizione(p);
+  if (stato.fase === "fine") return disegnaFine(p);
+  const giro = { giro1: 1, giro2: 2, finale: 3 }[stato.fase];
+  const lista = Object.entries(stato.mongolfiere).filter(([, m]) => m.giro === giro);
+  const t = TEMPI[stato.fase] || {};
+  p.appendChild(el("p", { class: "etichetta chiara", text: "Balloon debate · " + NOMI_FASE[stato.fase] }));
+  p.appendChild(el("p", { class: "titolo", text: giro === 3 ? "Chi resta a bordo?" : "Chi deve scendere?" }));
+  p.appendChild(el("p", { class: "tenue", text: giro === 1
+    ? "Difesa " + t.difesa + " secondi, accusa secca " + t.accusa + " secondi. Vota chi non è a bordo: scende la metà."
+    : giro === 2 ? "Difesa " + t.difesa + " secondi, accusa " + t.accusa + " secondi. Vota chi non è a bordo."
+    : "Difesa " + t.difesa + " secondi. Vota chi non è in finale: un voto a testa, vince chi ne prende di più." }));
+  const griglia = el("div", { class: "griglia" });
+  lista.forEach(([id, m]) => griglia.appendChild(cartaMongolfiera(id, m)));
+  p.appendChild(griglia);
+  const tutteChiuse = lista.every(([, m]) => m.stato === "chiusa" && !(m.esito && m.esito.pari.length));
+  const riga = el("div", { class: "riga" });
+  if (giro === 1) {
+    const ritardatari = iscritti.filter(i => !stato.giocatori[i.id]).length;
+    if (ritardatari) riga.appendChild(el("button", { text: "Aggiungi " + ritardatari + " ritardatari", onclick: () => aggiungiRitardatari().catch(errore) }));
+    const vivi = Object.values(stato.giocatori).filter(g => g.aBordo).length;
+    const num = el("input", { type: "number", min: "1", max: String(Math.max(1, Math.min(vivi, 6))), value: String(Math.max(1, Math.round(vivi / PASSEGGERI_PER_MONGOLFIERA))), style: "width:5em" });
+    const stima = el("span", { class: "tenue" });
+    const aggiornaStima = () => { const n = Math.max(1, Math.min(6, Number(num.value) || 1)); stima.textContent = vivi + " sopravvissuti · circa " + Math.ceil(vivi / n) + " per mongolfiera · " + stimaGiro(Math.ceil(vivi / n), TEMPI.giro2) + " minuti a mongolfiera"; };
+    num.addEventListener("input", aggiornaStima); aggiornaStima();
+    riga.appendChild(el("span", { class: "tenue", text: "Mongolfiere del secondo giro:" })); riga.appendChild(num);
+    riga.appendChild(el("button", { class: "accento", text: "Mescola i sopravvissuti → secondo giro", disabled: tutteChiuse ? null : "",
+      onclick: () => secondoGiro(Number(num.value) || 1).catch(errore) }));
+    riga.appendChild(stima);
+  } else if (giro === 2) {
+    riga.appendChild(el("button", { class: "accento", text: "Tutti i sopravvissuti in finale →", disabled: tutteChiuse ? null : "",
+      onclick: () => finale().catch(errore) }));
+  }
+  p.appendChild(riga);
+}
+
+function cartaMongolfiera(id, m) {
+  const key = stato.partita + "-" + id, n = (voti[key] || []).length;
+  const e = m.esito;
+  const c = el("div", { class: "mong" + (m.stato === "voto" ? " voto" : "") });
+  c.appendChild(el("div", { class: "h" }, [img("mongolfiera.png"), el("b", { text: m.giro === 3 ? "Finale" : "Mongolfiera " + m.nome })]));
+  c.appendChild(el("p", { class: "pub", text: m.pubblico ? "Ascolta e vota: mongolfiera " + m.pubblico.join(", ")
+    : (m.giro === 3 ? "Votano tutti gli altri" : "Votano tutti quelli che non sono a bordo") }));
+  m.passeggeri.forEach(pid => {
+    const g = stato.giocatori[pid]; if (!g) return;
+    const giu = m.giro < 3 && e && e.decisi.includes(pid);
+    const riga = el("div", { class: "pas" + (giu ? " giu" : "") }, [img(g.img), el("div", { class: "t" }, [el("b", { text: g.mestiere }), el("span", { text: g.nome })])]);
+    if (e) riga.appendChild(el("span", { class: "n", text: String(e.conteggi[pid] || 0) }));
+    if (e && e.pari.includes(pid)) riga.appendChild(el("button", { text: m.giro === 3 ? "Vince" : "Scende", onclick: () => risolviPari(id, pid).catch(errore) }));
+    c.appendChild(riga);
+  });
+  const st = m.stato === "attesa" ? "In attesa" : m.stato === "voto" ? "Voto aperto · " + n + " voti" : "Voto chiuso · " + (e ? e.voti : n) + " voti";
+  c.appendChild(el("p", { class: "stato", text: st + (e && e.pari.length ? " · pari merito: decidi tu " + (e.posti === 1 ? "chi" : e.posti + " persone") : "") }));
+  const az = el("div", { class: "az" });
+  if (m.stato === "attesa") az.appendChild(el("button", { text: "Apri il voto", onclick: () => apriVoto(id).catch(errore) }));
+  if (m.stato === "voto") az.appendChild(el("button", { class: "accento", text: "Chiudi il voto", onclick: () => chiudiVoto(id).catch(errore) }));
+  c.appendChild(az);
+  return c;
+}
+
+function disegnaIscrizione(p) {
+  const sx = el("div", {}, [
+    el("p", { class: "etichetta chiara", text: "Balloon debate" }),
+    el("p", { class: "titolo", text: "La mongolfiera precipita: chi sale a bordo?" }),
+    el("p", { class: "tenue", text: "Inquadra il QR code e scrivi il tuo nome." }),
+    el("p", { class: "conto", text: String(iscritti.length) }), el("p", { class: "tenue", text: "a bordo" }),
+    el("div", { class: "nomi" }, iscritti.map(i => el("span", { text: i.nome }))),
+    rigaFormazione()
+  ]);
+  const qr = el("div", { class: "qr" }); qr.innerHTML = qrHtml || "QR non disponibile";
+  qr.appendChild(el("div", { class: "url", text: URL_GIOCO }));
+  p.appendChild(el("div", { class: "iscr" }, [sx, qr]));
+}
+
+function stimaGiro(passeggeri, t) { // minuti per una mongolfiera: interventi + accuse + un minuto di voto
+  return Math.round((passeggeri * ((t.difesa || 0) + (t.accusa || 0))) / 60 + 1);
+}
+let numeroScelto = null;
+function rigaFormazione() {
+  const n = iscritti.length;
+  const num = el("input", { type: "number", min: "1", max: String(Math.max(1, n)), value: String(numeroScelto || Math.max(1, Math.round(n / PASSEGGERI_PER_MONGOLFIERA))), style: "width:5em" });
+  const stima = el("p", { class: "tenue", style: "margin-top:1.5vh" });
+  const aggiorna = () => {
+    const k = Math.max(1, Number(num.value) || 1); numeroScelto = k;
+    const per = Math.ceil(n / k), min = stimaGiro(per, TEMPI.giro1);
+    stima.textContent = n ? "Circa " + per + " passeggeri per mongolfiera · " + min + " minuti a mongolfiera · primo giro in circa " + (min * k) + " minuti" : "";
+  };
+  num.addEventListener("input", aggiorna); aggiorna();
+  return el("div", {}, [el("div", { class: "riga" }, [
+    el("span", { class: "tenue", text: "Mongolfiere:" }), num,
+    el("button", { class: "accento", text: "Chiudi le iscrizioni e forma le mongolfiere", onclick: () => {
+      const k = Math.max(1, Number(num.value) || 1);
+      if (confirm(n + " iscritti in " + k + " mongolfiere: procedo?")) formaMongolfiere(k).catch(errore); } })]), stima]);
+}
+
+function disegnaFine(p) {
+  const v = stato.vincitore && stato.giocatori[stato.vincitore];
+  p.appendChild(el("div", { class: "vincitore" }, v ? [
+    el("p", { class: "etichetta chiara", text: "Resta a bordo" }),
+    img(v.img, "p"), el("p", { class: "nome", text: v.nome }), el("p", { class: "tenue", text: v.mestiere })
+  ] : [el("p", { class: "titolo", text: "Fine del gioco" })]));
+}
+
+/* ---------- Cronometro ---------- */
+let restante = 0, inizio = null, raf = null, audio = null;
+function suono(f, d) { try { audio = audio || new AudioContext(); const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = f; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(.25, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d); o.start(); o.stop(audio.currentTime + d); } catch (e) {} }
+function mostraT(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); $("ct").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("ct").classList.toggle("fine", ms <= 0); }
+function ciclo() { const ms = restante - (Date.now() - inizio); if (ms <= 0) { mostraT(0); inizio = null; $("cvia").textContent = "Via"; suono(660, .8); return; } mostraT(ms); raf = requestAnimationFrame(ciclo); }
+function imposta(sec) { cancelAnimationFrame(raf); inizio = null; restante = sec * 1000; mostraT(restante); $("cvia").textContent = "Via"; }
+$("cvia").onclick = () => {
+  if (inizio) { restante -= Date.now() - inizio; inizio = null; cancelAnimationFrame(raf); $("cvia").textContent = "Riprendi"; return; }
+  if (restante <= 0) return; inizio = Date.now(); $("cvia").textContent = "Pausa"; ciclo();
+};
+$("cchiudi").onclick = () => $("crono").classList.add("nascosto");
+$("bCrono").onclick = () => {
+  const t = TEMPI[stato && stato.fase] || TEMPI.giro1;
+  const pre = $("cpreset"); pre.innerHTML = "";
+  Object.entries(t).forEach(([nome, sec]) => pre.appendChild(el("button", { text: nome + " " + sec + "″", onclick: () => imposta(sec) })));
+  imposta(Object.values(t)[0]);
+  $("crono").classList.remove("nascosto");
+};
+</script>
+</body>
+</html>

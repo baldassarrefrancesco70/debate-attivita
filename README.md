@@ -6,6 +6,7 @@ Piccole web app statiche per le attività di debate in classe, pubblicate con Gi
 |---|---|---|
 | Quattro angoli | [`/quattro-angoli/`](https://baldassarrefrancesco70.github.io/debate-attivita/quattro-angoli/) | [`/quattro-angoli/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/quattro-angoli/regia.html) |
 | Un minuto per convincere | [`/un-minuto/`](https://baldassarrefrancesco70.github.io/debate-attivita/un-minuto/) | [`/un-minuto/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/un-minuto/regia.html) |
+| Balloon debate | [`/balloon-debate/`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/) | [`/balloon-debate/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/regia.html) |
 
 La radice (`index.html`) è il **portale Debate**: una scheda per attività, con il pulsante «Avvia» che apre la regia.
 
