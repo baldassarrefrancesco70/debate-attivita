@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronometro</title>
+<style>
+  :root { --scuro:#1E3A34; --chiaro:#F4F1E8; --accento:#B0701A; --chiaroAcc:#E9C27A; --tenue:#BFD3C9; --pannello:#2B4C44; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--scuro); color:var(--chiaro); font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vh; transition:background .4s; }
+  body.fine { background:#7A3E10; }
+  .etichetta { color:var(--chiaroAcc); font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:clamp(16px, 1.6vw, 26px); margin:0; }
+  #tempo { font-family:Georgia, serif; font-weight:700; font-size:min(34vw, 52vh); line-height:1; font-variant-numeric:tabular-nums; margin:0; }
+  #tempo.ultimi { color:var(--chiaroAcc); }
+  .barra { width:min(80vw, 1400px); height:14px; background:var(--pannello); border-radius:7px; overflow:hidden; }
+  .barra div { height:100%; background:var(--chiaroAcc); width:100%; transition:width .25s linear; }
+  .comandi { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  button { font:inherit; font-size:clamp(16px, 1.6vw, 26px); font-weight:700; padding:12px 26px; border-radius:12px; border:2px solid var(--chiaro); background:transparent; color:var(--chiaro); cursor:pointer; }
+  button.pieno { background:var(--accento); border-color:var(--accento); }
+  button.scelto { background:var(--chiaro); color:var(--scuro); }
+  .aiuto { color:var(--tenue); font-size:clamp(13px, 1.1vw, 17px); margin:0; }
+</style>
+</head>
+<body>
+<p class="etichetta" id="titolo">Cronometro</p>
+<p id="tempo">1:00</p>
+<div class="barra"><div id="barra"></div></div>
+<div class="comandi">
+  <button class="pieno" id="via">Via</button>
+  <button id="azzera">Azzera</button>
+</div>
+<div class="comandi" id="durate"></div>
+<p class="aiuto">Barra spaziatrice: via e pausa · R: azzera · tasti 1, 2, 4: durata in minuti</p>
+<script>
+// Durata iniziale da indirizzo: ?s=60 (secondi), titolo da ?t=Testo
+const qs = new URLSearchParams(location.search);
+const DURATE = [30, 60, 120, 240];
+let durata = Math.max(5, Math.min(3600, parseInt(qs.get("s"), 10) || 60));
+let resto = durata, inCorso = false, fineAt = 0, timer = null;
+if (qs.get("t")) document.getElementById("titolo").textContent = qs.get("t").slice(0, 80);
+const $ = id => document.getElementById(id);
+const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function suono() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 660; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.25, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.2); o.start(); o.stop(c.currentTime + 1.2); } catch (e) {} }
+function mostra() {
+  const s = Math.ceil(resto);
+  $("tempo").textContent = fmt(Math.max(0, s));
+  $("tempo").classList.toggle("ultimi", s <= 10 && s > 0);
+  $("barra").style.width = (100 * Math.max(0, resto) / durata) + "%";
+  document.body.classList.toggle("fine", resto <= 0);
+  $("via").textContent = inCorso ? "Pausa" : (resto < durata && resto > 0 ? "Riprendi" : "Via");
+  document.querySelectorAll("#durate button").forEach(b => b.classList.toggle("scelto", Number(b.dataset.s) === durata));
+}
+function passo() {
+  resto = (fineAt - Date.now()) / 1000;
+  if (resto <= 0) { resto = 0; inCorso = false; clearInterval(timer); suono(); }
+  mostra();
+}
+function via() {
+  if (resto <= 0) resto = durata;
+  if (inCorso) { inCorso = false; clearInterval(timer); passo(); resto = Math.max(0, resto); }
+  else { inCorso = true; fineAt = Date.now() + resto * 1000; timer = setInterval(passo, 100); }
+  mostra();
+}
+function azzera(nuova) { inCorso = false; clearInterval(timer); if (nuova) durata = nuova; resto = durata; mostra(); }
+DURATE.forEach(s => { const b = document.createElement("button"); b.dataset.s = s; b.textContent = s < 60 ? s + " s" : (s / 60) + " min"; b.onclick = () => azzera(s); $("durate").appendChild(b); });
+$("via").onclick = via; $("azzera").onclick = () => azzera();
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); via(); }
+  else if (e.key === "r" || e.key === "R") azzera();
+  else if (e.key === "1") azzera(60); else if (e.key === "2") azzera(120); else if (e.key === "4") azzera(240);
+});
+mostra();
+</script>
+</body>
+</html>

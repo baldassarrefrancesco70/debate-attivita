@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il tribunale delle evidenze</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 48px; }
+  .msg { font-size:18px; line-height:1.45; }
+  .tesi { font-family:Georgia, serif; font-size:20px; line-height:1.4; background:var(--carta); border-radius:14px; padding:16px 18px; margin:8px 0 16px; border-left:6px solid var(--accento); }
+  .tesi small { display:block; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--accento); font-weight:700; margin-bottom:4px; }
+  .ev { display:flex; gap:12px; width:100%; text-align:left; padding:12px 14px; margin-bottom:10px; font-weight:400; align-items:flex-start; }
+  .ev .let { font-family:Georgia, serif; font-weight:700; font-size:24px; min-width:28px; }
+  .ev .txt { font-size:16px; line-height:1.4; flex:1; }
+  .ev .pos { min-width:38px; height:38px; border-radius:19px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px; border:2px dashed var(--bordo); color:var(--bordo); }
+  .ev.scelta { background:var(--scuro); color:var(--chiaro); border-color:var(--scuro); }
+  .ev.scelta .pos { border:none; background:var(--chiaroAcc); color:var(--scuro); }
+  .guida { font-size:16px; color:var(--testo); margin:0 0 12px; }
+  .riga { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .riga button { flex:1; }
+  .voce { background:var(--carta); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .voce b { display:block; font-size:17px; margin-bottom:6px; }
+  .voce b span { color:var(--accento); font-family:Georgia, serif; margin-right:6px; }
+  .voce textarea { width:100%; min-height:54px; font-size:16px; }
+  input[type=text] { width:100%; font-size:18px; margin:6px 0 12px; }
+  ol.mia { padding-left:24px; font-size:17px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <p class="etichetta">Il tribunale delle evidenze</p>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+import { TESI, EVIDENZE } from "./evidenze.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("te_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("te_id", CID); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+
+// Bozza locale del gruppo: nome, ordine scelto, motivazioni (indicizzate per evidenza)
+let gruppo = memoria("te_gruppo") || "", ordine = [], motivi = EVIDENZE.map(() => ""), passo = "ordine";
+const inviata = s => memoria("te_inviata_" + s.partita);
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "tribunale", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function disegna(forza) {
+  const f = stato ? [stato.partita, stato.fase, inviata(stato)].join("|") : "vuoto";
+  if (!forza && f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "Si comincia tra poco. Tieni aperta questa pagina." })); return; }
+  app.appendChild(el("div", { class: "tesi" }, [el("small", { text: "La tesi" }), el("span", { text: TESI })]));
+  const mia = inviata(stato);
+  if (mia) {
+    const o = JSON.parse(mia);
+    app.appendChild(el("p", { class: "msg", text: "Classifica inviata. " + (stato.fase === "raccolta" ? "Aspettate gli altri gruppi." : "Guardate lo schermo.") }));
+    app.appendChild(el("ol", { class: "mia" }, o.map(i => el("li", { text: EVIDENZE[i].lettera + " · " + EVIDENZE[i].breve }))));
+    return;
+  }
+  if (stato.fase !== "raccolta") { app.appendChild(el("p", { class: "msg", text: "La raccolta delle classifiche è chiusa. Guardate lo schermo." })); return; }
+  if (!gruppo) return schermataNome();
+  if (passo === "ordine" || ordine.length < EVIDENZE.length) return schermataOrdine();
+  return schermataMotivi();
+}
+
+function schermataNome() {
+  const inp = el("input", { type: "text", maxlength: "40", placeholder: "Per esempio: Gruppo 3" });
+  const err = el("div", { class: "err" });
+  app.appendChild(el("p", { class: "msg", text: "Un solo telefono per gruppo. Come si chiama il vostro gruppo?" }));
+  app.appendChild(inp);
+  app.appendChild(el("button", { class: "pieno", type: "button", text: "Avanti", onclick: () => {
+    const n = inp.value.trim();
+    if (!n) { err.textContent = "Scrivete il nome del gruppo."; return; }
+    gruppo = n; memoria("te_gruppo", n); disegna(true);
+  } }));
+  app.appendChild(err);
+}
+
+function schermataOrdine() {
+  passo = "ordine";
+  app.appendChild(el("p", { class: "guida", text: ordine.length < EVIDENZE.length
+    ? "Toccate le evidenze dalla più forte alla più debole. Ora: posto " + (ordine.length + 1) + "."
+    : "Classifica completa. Controllatela, poi andate avanti." }));
+  EVIDENZE.forEach((e, i) => {
+    const pos = ordine.indexOf(i);
+    app.appendChild(el("button", { class: "ev" + (pos >= 0 ? " scelta" : ""), type: "button", onclick: () => {
+      if (pos >= 0) ordine = ordine.slice(0, pos); else ordine.push(i); // toccare una scelta la toglie, con le successive
+      disegna(true);
+    } }, [el("span", { class: "let", text: e.lettera }), el("span", { class: "txt", text: e.testo }), el("span", { class: "pos", text: pos >= 0 ? String(pos + 1) : "·" })]));
+  });
+  app.appendChild(el("div", { class: "riga" }, [
+    el("button", { type: "button", text: "Ricomincia", disabled: ordine.length ? null : "", onclick: () => { ordine = []; disegna(true); } }),
+    el("button", { class: "pieno", type: "button", text: "Avanti →", disabled: ordine.length === EVIDENZE.length ? null : "", onclick: () => { passo = "motivi"; disegna(true); } })
+  ]));
+  app.appendChild(el("p", { class: "guida", text: "Gruppo: " + gruppo }));
+}
+
+function schermataMotivi() {
+  app.appendChild(el("p", { class: "guida", text: "Una riga per ciascuna: perché l’avete messa a quel posto?" }));
+  const aree = [];
+  ordine.forEach((i, pos) => {
+    const t = el("textarea", { maxlength: "200", placeholder: "Perché qui?" }); t.value = motivi[i];
+    t.addEventListener("input", () => { motivi[i] = t.value; });
+    aree.push(t);
+    app.appendChild(el("div", { class: "voce" }, [el("b", {}, [el("span", { text: (pos + 1) + "°" }), el("span", { text: EVIDENZE[i].lettera + " · " + EVIDENZE[i].breve, style: "color:inherit;font-family:inherit" })]), t]));
+  });
+  const err = el("div", { class: "err" });
+  const invia = el("button", { class: "accento", type: "button", text: "Invia la classifica", onclick: async () => {
+    if (!confirm("Inviare la classifica? Dopo non si può più cambiare.")) return;
+    invia.disabled = true;
+    try {
+      await setDoc(doc(db, "tribunale_classifiche", stato.partita + "_" + CID),
+        { partita: stato.partita, gruppo, ordine, motivi: motivi.map(m => m.trim().slice(0, 200)), t: serverTimestamp() });
+      memoria("te_inviata_" + stato.partita, JSON.stringify(ordine)); disegna(true);
+    } catch (e) { invia.disabled = false; err.textContent = "Classifica non inviata: forse la raccolta è chiusa, o questo telefono l’ha già inviata."; }
+  } });
+  app.appendChild(el("div", { class: "riga" }, [el("button", { type: "button", text: "← Cambia l’ordine", onclick: () => { passo = "ordine"; disegna(true); } }), invia]));
+  app.appendChild(err);
+}
+</script>
+</body>
+</html>

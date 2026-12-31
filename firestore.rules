@@ -147,5 +147,63 @@ service cloud.firestore {
         && request.resource.data.partita == statoSmistamento().partita
         && request.resource.data.indice == statoSmistamento().indice;
     }
+
+    // =============== Trova il difetto ===============
+
+    function statoDifetto() {
+      return get(/databases/$(database)/documents/difetto/stato).data;
+    }
+
+    match /difetto/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una risposta per telefono e per argomento, solo mentre quell’argomento è aperto
+    match /difetto_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'indice', 'categoria', 't'])
+        && request.resource.data.categoria is int
+        && request.resource.data.categoria >= 0 && request.resource.data.categoria <= 3
+        && request.resource.data.t == request.time
+        && statoDifetto().fase == 'risposte'
+        && request.resource.data.partita == statoDifetto().partita
+        && request.resource.data.indice == statoDifetto().indice;
+    }
+
+    // =============== Il tribunale delle evidenze ===============
+
+    function statoTribunale() {
+      return get(/databases/$(database)/documents/tribunale/stato).data;
+    }
+    function motivoValido(m) {
+      return m is string && m.size() <= 200;
+    }
+
+    match /tribunale/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una classifica per gruppo (un telefono per gruppo), solo mentre la raccolta è aperta
+    match /tribunale_classifiche/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'gruppo', 'ordine', 'motivi', 't'])
+        && request.resource.data.gruppo is string
+        && request.resource.data.gruppo.size() >= 1 && request.resource.data.gruppo.size() <= 40
+        && request.resource.data.ordine is list
+        && request.resource.data.ordine.size() == 5
+        && request.resource.data.ordine.hasAll([0, 1, 2, 3, 4])
+        && request.resource.data.motivi is list
+        && request.resource.data.motivi.size() == 5
+        && motivoValido(request.resource.data.motivi[0]) && motivoValido(request.resource.data.motivi[1])
+        && motivoValido(request.resource.data.motivi[2]) && motivoValido(request.resource.data.motivi[3])
+        && motivoValido(request.resource.data.motivi[4])
+        && request.resource.data.t == request.time
+        && statoTribunale().fase == 'raccolta'
+        && request.resource.data.partita == statoTribunale().partita;
+    }
   }
 }

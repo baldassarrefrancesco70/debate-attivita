@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il tribunale delle evidenze — regia</title>
+<link rel="stylesheet" href="stile.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  nav { display:flex; gap:8px; align-items:center; padding:10px 20px; background:#E6E1D3; flex-wrap:wrap; }
+  nav .spazio { flex:1; }
+  #palco { flex:1; position:relative; background:var(--scuro); color:var(--chiaro); padding:3.5vh 5vw 16vh; overflow:auto; }
+  .etichetta.chiara { color:var(--chiaroAcc); font-size:clamp(15px, 1.4vw, 22px); }
+  .titolo { font-family:Georgia, serif; font-weight:700; font-size:clamp(30px, 3.6vw, 62px); margin:1vh 0 2vh; line-height:1.15; }
+  .tenue { color:var(--tenue); font-size:clamp(16px, 1.5vw, 24px); margin:0; }
+  .riga { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:3vh; }
+  #palco button { background:var(--carta); font-size:clamp(15px, 1.3vw, 20px); }
+  #palco button.accento { background:var(--accento); color:var(--carta); border-color:var(--accento); }
+  .lobby { display:grid; grid-template-columns:1.25fr 1fr; gap:4vw; align-items:center; }
+  .qr { background:var(--carta); border-radius:20px; padding:2.5vh; text-align:center; color:var(--scuro); position:relative; z-index:1; }
+  .qr img { width:100%; max-width:min(46vh, 420px); height:auto; image-rendering:pixelated; }
+  .qr .url { font-size:13px; word-break:break-all; color:var(--testo); }
+  .tesi { font-family:Georgia, serif; font-weight:700; font-size:clamp(24px, 2.5vw, 42px); line-height:1.3; border-left:10px solid var(--chiaroAcc); padding-left:1.6vw; margin:1vh 0 2vh; max-width:1500px; }
+  .tesi.piccola { font-size:clamp(18px, 1.7vw, 28px); margin-bottom:1.5vh; }
+  .gruppi { display:flex; gap:10px; flex-wrap:wrap; margin-top:2vh; }
+  .gruppi span { background:var(--pannello); border-radius:999px; padding:8px 16px; font-size:clamp(15px, 1.3vw, 20px); }
+  .conto { font-family:Georgia, serif; font-weight:700; color:var(--chiaroAcc); }
+  /* risultati */
+  .tab { display:grid; grid-template-columns:auto 1fr auto auto; gap:1.2vh 1.6vw; align-items:center; max-width:1600px; }
+  .tab .h { color:var(--chiaroAcc); font-size:clamp(12px, 1vw, 16px); text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
+  .let { font-family:Georgia, serif; font-weight:700; font-size:clamp(30px, 3vw, 52px); color:var(--chiaroAcc); text-align:center; min-width:2.2ch; }
+  .ev { cursor:pointer; }
+  .ev b { display:block; font-size:clamp(18px, 1.7vw, 28px); }
+  .ev span { color:var(--tenue); font-size:clamp(14px, 1.15vw, 19px); line-height:1.35; display:block; }
+  .media { font-family:Georgia, serif; font-weight:700; font-size:clamp(28px, 2.8vw, 48px); text-align:right; }
+  .media small { display:block; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-weight:400; font-size:clamp(12px, .95vw, 15px); color:var(--tenue); }
+  .strip { display:grid; grid-template-columns:repeat(5, clamp(40px, 3.6vw, 64px)); gap:4px; }
+  .strip div { height:clamp(40px, 3.6vw, 64px); border-radius:8px; background:var(--pannello); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; font-size:clamp(16px, 1.4vw, 24px); }
+  .strip div small { font-weight:400; font-size:clamp(10px, .8vw, 13px); opacity:.8; }
+  .divisa { outline:3px solid var(--chiaroAcc); outline-offset:6px; border-radius:6px; }
+  .bollino { display:inline-block; margin-left:10px; background:var(--chiaroAcc); color:var(--scuro); border-radius:999px; padding:2px 12px; font-size:clamp(12px, 1vw, 16px); font-weight:700; vertical-align:middle; }
+  .ev b .bollino { display:inline-block; color:var(--scuro); font-size:clamp(12px, 1vw, 16px); line-height:1.5; }
+  .motivi { grid-column:1 / -1; background:var(--carta); color:var(--scuro); border-radius:14px; padding:1.6vh 1.8vw; font-size:clamp(16px, 1.4vw, 23px); line-height:1.4; }
+  .motivi p { margin:.4em 0; } .motivi b { color:var(--accento); }
+  /* soluzione */
+  .sol { display:grid; grid-template-columns:auto auto 1fr auto; gap:1.3vh 1.6vw; align-items:center; max-width:1600px; }
+  .posto { font-family:Georgia, serif; font-weight:700; font-size:clamp(26px, 2.6vw, 44px); color:var(--chiaroAcc); }
+  .sol .ev b { font-size:clamp(18px, 1.6vw, 26px); }
+  .classe { text-align:right; color:var(--tenue); font-size:clamp(14px, 1.15vw, 19px); white-space:nowrap; }
+  .classe b { font-family:Georgia, serif; color:var(--chiaro); font-size:1.5em; }
+  .criteri { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:3vh; max-width:1600px; }
+  .criteri div { background:var(--pannello); border-radius:14px; padding:1.4vh 1.2vw; border-top:6px solid var(--chiaroAcc); }
+  .criteri b { font-family:Georgia, serif; font-size:clamp(18px, 1.6vw, 28px); display:block; }
+  .criteri span { color:var(--tenue); font-size:clamp(14px, 1.15vw, 19px); }
+  .firma { position:fixed; right:3vw; bottom:2.5vh; width:min(20vw, 280px); pointer-events:none; }
+  .firma img { width:100%; display:block; } .firma p { margin:6px 0 0; color:var(--tenue); font-size:clamp(13px, 1.1vw, 18px); }
+  #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
+  .nascosto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="accesso">
+  <p class="etichetta">Il tribunale delle evidenze · regia</p>
+  <h1>Accedi per guidare l’attività</h1>
+  <button class="pieno" id="entra">Accedi con Google</button>
+  <p class="err" id="errAccesso"></p>
+</div>
+<nav id="nav" class="nascosto">
+  <span class="etichetta" id="dove"></span>
+  <span class="spazio"></span>
+  <span class="err" id="err"></span>
+  <button id="indietro">← Indietro</button>
+  <button id="nuova">Ricomincia</button>
+  <button id="esci">Esci</button>
+</nav>
+<section id="palco" class="nascosto"></section>
+<div class="firma nascosto" id="firma"><img src="img/linea-avorio-lunga.png" alt=""><p>francescobaldassarre</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig, EMAIL_DOCENTE } from "./config.js";
+import { TESI, EVIDENZE, SOLUZIONE, CRITERI } from "./evidenze.js";
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb), auth = getAuth(fb);
+const rif = doc(db, "tribunale", "stato");
+const $ = id => document.getElementById(id);
+const URL_GIOCO = new URL("./", location.href).href;
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const errore = e => { $("err").textContent = e && e.message ? e.message : String(e); };
+const virgola = x => x.toFixed(1).replace(".", ",");
+
+/* ---------- Accesso ---------- */
+$("entra").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("errAccesso").textContent = e.message; });
+$("esci").onclick = () => signOut(auth);
+let avviato = false;
+onAuthStateChanged(auth, u => {
+  const ok = u && u.email === EMAIL_DOCENTE;
+  ["nav", "palco", "firma"].forEach(id => $(id).classList.toggle("nascosto", !ok));
+  $("accesso").classList.toggle("nascosto", !!ok);
+  if (u && !ok) $("errAccesso").textContent = "L’indirizzo " + u.email + " non è abilitato alla regia.";
+  if (ok && !avviato) { avviato = true; avvia(); }
+});
+
+/* ---------- Dati ---------- */
+let stato = null, classifiche = [], stop = null, aperta = null; // aperta = evidenza di cui si leggono le motivazioni
+function avvia() {
+  onSnapshot(rif, s => {
+    const prima = stato && stato.partita;
+    stato = s.exists() ? s.data() : null;
+    if (!stato) { ricomincia(1); return; }
+    if (stato.partita !== prima) ascolta();
+    disegna();
+  }, errore);
+}
+function ascolta() {
+  if (stop) stop();
+  stop = onSnapshot(query(collection(db, "tribunale_classifiche"), where("partita", "==", stato.partita)), s => {
+    classifiche = s.docs.map(d => d.data()).filter(c => Array.isArray(c.ordine) && c.ordine.length === EVIDENZE.length);
+    disegna();
+  }, errore);
+}
+const ricomincia = n => setDoc(rif, { partita: n, fase: "raccolta", t: serverTimestamp() });
+const fase = f => updateDoc(rif, { fase: f }).catch(errore);
+$("nuova").onclick = () => { if (confirm("Ricominciare da capo? Le classifiche inviate restano nel database ma non vengono più contate.")) ricomincia((stato ? stato.partita : 0) + 1).catch(errore); };
+$("indietro").onclick = () => { if (!stato) return; aperta = null; if (stato.fase === "soluzione") fase("risultati"); else if (stato.fase === "risultati") fase("raccolta"); };
+
+// Per ogni evidenza: quanti gruppi l’hanno messa a ciascun posto, posizione media, scarto
+function statistiche() {
+  return EVIDENZE.map((e, i) => {
+    const posti = EVIDENZE.map(() => 0), pos = [];
+    classifiche.forEach(c => { const p = c.ordine.indexOf(i); if (p >= 0) { posti[p]++; pos.push(p + 1); } });
+    const n = pos.length, media = n ? pos.reduce((a, b) => a + b, 0) / n : 0;
+    const scarto = n ? Math.sqrt(pos.reduce((a, b) => a + (b - media) ** 2, 0) / n) : 0;
+    return { i, e, posti, media, scarto, min: n ? Math.min(...pos) : 0, max: n ? Math.max(...pos) : 0 };
+  });
+}
+
+/* ---------- Disegno ---------- */
+let qrHtml = "";
+try { const q = qrcode(0, "M"); q.addData(URL_GIOCO); q.make(); qrHtml = q.createImgTag(10, 4); } catch (e) {}
+
+function disegna() {
+  if (!stato) return;
+  const p = $("palco"); p.innerHTML = "";
+  $("indietro").disabled = stato.fase === "raccolta";
+  $("firma").classList.toggle("nascosto", stato.fase !== "raccolta");
+  if (stato.fase === "raccolta") { $("dove").textContent = "Raccolta delle classifiche"; return raccolta(p); }
+  if (stato.fase === "risultati") { $("dove").textContent = "Le classifiche della classe"; return risultati(p); }
+  $("dove").textContent = "La soluzione"; soluzione(p);
+}
+
+function raccolta(p) {
+  const n = classifiche.length;
+  const sx = el("div", {}, [
+    el("p", { class: "etichetta chiara", text: "Corso di debate · incontro 2" }),
+    el("p", { class: "titolo", text: "Il tribunale delle evidenze" }),
+    el("p", { class: "tesi", text: TESI }),
+    el("p", { class: "tenue", text: "Un telefono per gruppo: ordinate le cinque evidenze dalla più forte alla più debole, con una riga di motivazione per ciascuna." }),
+    el("p", { class: "tenue", style: "margin-top:2vh" }, [el("span", { class: "conto", text: String(n) }), el("span", { text: n === 1 ? " gruppo ha inviato" : " gruppi hanno inviato" })]),
+    el("div", { class: "gruppi" }, classifiche.map(c => el("span", { text: c.gruppo }))),
+    el("div", { class: "riga" }, [el("button", { class: "accento", text: "Mostra i risultati →", disabled: n ? null : "", onclick: () => fase("risultati") })])
+  ]);
+  const qr = el("div", { class: "qr" }); qr.innerHTML = qrHtml || "QR non disponibile";
+  qr.appendChild(el("div", { class: "url", text: URL_GIOCO }));
+  p.appendChild(el("div", { class: "lobby" }, [sx, qr]));
+}
+
+function risultati(p) {
+  const st = statistiche().sort((a, b) => a.media - b.media);
+  const piuDivisa = classifiche.length > 1 ? st.slice().sort((a, b) => b.scarto - a.scarto)[0].i : -1;
+  p.appendChild(el("p", { class: "etichetta chiara", text: "Le classifiche di " + classifiche.length + (classifiche.length === 1 ? " gruppo" : " gruppi") }));
+  p.appendChild(el("p", { class: "tesi piccola", text: TESI }));
+  const tab = el("div", { class: "tab" }, [
+    el("span", { class: "h", text: "" }), el("span", { class: "h", text: "Evidenza · tocca per leggere le motivazioni" }),
+    el("span", { class: "h", text: "Gruppi per posto (1° → 5°)" }), el("span", { class: "h", text: "Posto medio", style: "text-align:right" })
+  ]);
+  const max = Math.max(1, ...st.flatMap(s => s.posti));
+  st.forEach(s => {
+    const apri = () => { aperta = aperta === s.i ? null : s.i; disegna(); };
+    tab.appendChild(el("span", { class: "let", text: s.e.lettera }));
+    tab.appendChild(el("div", { class: "ev", onclick: apri }, [
+      el("b", {}, [el("span", { text: s.e.breve, style: "display:inline;color:inherit;font-size:inherit" }), s.i === piuDivisa ? el("span", { class: "bollino", text: "la classe è divisa" }) : null]),
+      el("span", { text: s.e.testo })
+    ]));
+    tab.appendChild(el("div", { class: "strip" + (s.i === piuDivisa ? " divisa" : "") }, s.posti.map((c, k) => {
+      const a = c / max;
+      return el("div", { style: c ? "background:rgba(233,194,122," + (0.25 + 0.75 * a).toFixed(2) + ");color:" + (a > 0.5 ? "var(--scuro)" : "var(--chiaro)") : "" },
+        [el("span", { text: c ? String(c) : "" }), el("small", { text: (k + 1) + "°" })]);
+    })));
+    tab.appendChild(el("div", { class: "media" }, [el("span", { text: virgola(s.media) }), el("small", { text: s.min === s.max ? "tutti " + s.min + "°" : "dal " + s.min + "° al " + s.max + "°" })]));
+    if (aperta === s.i) {
+      const righe = classifiche.map(c => ({ g: c.gruppo, pos: c.ordine.indexOf(s.i) + 1, m: (c.motivi && c.motivi[s.i]) || "" })).sort((a, b) => a.pos - b.pos);
+      tab.appendChild(el("div", { class: "motivi" }, righe.map(r => el("p", {}, [el("b", { text: r.g + " · " + r.pos + "° — " }), el("span", { text: r.m || "(nessuna motivazione)" })]))));
+    }
+  });
+  p.appendChild(tab);
+  p.appendChild(el("div", { class: "riga" }, [
+    piuDivisa >= 0 ? el("span", { class: "tenue", text: "Partite da dove la classe è più divisa: chi ha ragione?" }) : null,
+    el("button", { class: "accento", text: "Mostra la classifica del docente →", onclick: () => { aperta = null; fase("soluzione"); } })
+  ]));
+}
+
+function soluzione(p) {
+  const st = statistiche();
+  p.appendChild(el("p", { class: "etichetta chiara", text: "La classifica del docente" }));
+  p.appendChild(el("p", { class: "tesi piccola", text: TESI }));
+  const sol = el("div", { class: "sol" });
+  SOLUZIONE.forEach((s, k) => {
+    const e = EVIDENZE[s.indice], m = st[s.indice];
+    sol.appendChild(el("span", { class: "posto", text: (k + 1) + "°" }));
+    sol.appendChild(el("span", { class: "let", text: e.lettera }));
+    sol.appendChild(el("div", { class: "ev", style: "cursor:default" }, [el("b", { text: e.breve }), el("span", { text: s.perche })]));
+    sol.appendChild(el("div", { class: "classe" }, [el("span", { text: "classe " }), el("b", { text: classifiche.length ? virgola(m.media) : "–" })]));
+  });
+  p.appendChild(sol);
+  p.appendChild(el("div", { class: "criteri" }, CRITERI.map(c => el("div", {}, [el("b", { text: c.nome }), el("span", { text: c.domanda })]))));
+}
+</script>
+</body>
+</html>

@@ -8,6 +8,9 @@ Piccole web app statiche per le attività di debate in classe, pubblicate con Gi
 | Un minuto per convincere | [`/un-minuto/`](https://baldassarrefrancesco70.github.io/debate-attivita/un-minuto/) | [`/un-minuto/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/un-minuto/regia.html) |
 | Balloon debate | [`/balloon-debate/`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/) | [`/balloon-debate/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/balloon-debate/regia.html) |
 | Tesi, fatto o argomento? | [`/smistamento/`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/) | [`/smistamento/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/regia.html) |
+| Trova il difetto | [`/trova-il-difetto/`](https://baldassarrefrancesco70.github.io/debate-attivita/trova-il-difetto/) | [`/trova-il-difetto/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/trova-il-difetto/regia.html) |
+| Il tribunale delle evidenze | [`/tribunale-evidenze/`](https://baldassarrefrancesco70.github.io/debate-attivita/tribunale-evidenze/) | [`/tribunale-evidenze/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/tribunale-evidenze/regia.html) |
+| Cronometro | — | [`/cronometro/`](https://baldassarrefrancesco70.github.io/debate-attivita/cronometro/) (`?s=60` secondi, `&t=` titolo) |
 
 La radice (`index.html`) è il **portale Debate**: due pulsanti che aprono `attivita/` (l’elenco delle attività, con «Avvia» per la regia) e `lezioni/` (le slide). Lo stile delle tre pagine è in `portale.css`.
 
