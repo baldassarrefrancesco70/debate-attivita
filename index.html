@@ -23,6 +23,15 @@
   .corpo p.descr { color:var(--testo); line-height:1.5; margin:0 0 22px; flex:1; }
   a.avvia { display:block; text-align:center; text-decoration:none; padding:14px 18px; border-radius:12px; background:var(--scuro); color:var(--chiaro); font-weight:700; font-size:18px; }
   a.avvia:hover { background:#2C3B5E; }
+  main h2.sezione { font-size:30px; margin:0 0 18px; }
+  .griglia + h2.sezione { margin-top:48px; }
+  .slide { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  .slide a { display:flex; align-items:center; gap:18px; padding:16px 20px; background:var(--carta); border:2px solid var(--bordo); border-left:10px solid var(--accento); border-radius:14px; color:var(--scuro); text-decoration:none; }
+  .slide a:hover { border-color:var(--accento); }
+  .slide .testi { flex:1; }
+  .slide .lezione { display:block; font-size:13px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; color:var(--accento); margin-bottom:4px; }
+  .slide .titolo { font-family:Georgia, serif; font-weight:700; font-size:22px; }
+  .slide .apri { font-weight:700; white-space:nowrap; }
   a.studenti { display:block; text-align:center; margin-top:12px; font-size:14px; color:var(--testo); }
 </style>
 </head>
@@ -31,12 +40,15 @@
   <div class="dentro">
     <p class="etichetta">Liceo Classico G.B. Vico · Chieti</p>
     <h1>Debate</h1>
-    <p class="sotto">Le attività da avviare in classe. «Avvia» apre la regia da proiettare; gli studenti entrano dal QR code.</p>
+    <p class="sotto">Le attività da avviare in classe e le slide delle lezioni. «Avvia» apre la regia da proiettare; gli studenti entrano dal QR code.</p>
   </div>
 </header>
 
 <main>
+  <h2 class="sezione">Attività</h2>
   <div class="griglia" id="griglia"></div>
+  <h2 class="sezione">Slide delle lezioni</h2>
+  <ul class="slide" id="slide"></ul>
 </main>
 
 <script>
@@ -72,6 +84,16 @@ const ATTIVITA = [
   }
 ];
 
+// Slide delle lezioni: per aggiungerne una, copia un blocco e cambia i valori.
+// Il link è quello di Presentazioni Google: File > Condividi > Pubblica sul web.
+const SLIDE = [
+  {
+    lezione: "Lezione 1",
+    titolo: "Che cos’è il debate",
+    link: "https://docs.google.com/presentation/d/e/2PACX-1vRnv9NE6FErxmyZMkgcLZXAb0OwE71JoARn9hhw6xhPAKa8HxM8BwnovWKkJCjJLw/pub?start=false&loop=false&delayms=3000"
+  }
+];
+
 const griglia = document.getElementById("griglia");
 for (const a of ATTIVITA) {
   const scheda = document.createElement("article");
@@ -92,6 +114,16 @@ for (const a of ATTIVITA) {
   const s = scheda.querySelector(".studenti");
   if (a.studenti) s.href = a.studenti; else s.remove();
   griglia.appendChild(scheda);
+}
+
+const elenco = document.getElementById("slide");
+for (const s of SLIDE) {
+  const voce = document.createElement("li");
+  voce.innerHTML = `<a target="_blank" rel="noopener"><span class="testi"><span class="lezione"></span><span class="titolo"></span></span><span class="apri">Apri →</span></a>`;
+  voce.querySelector(".lezione").textContent = s.lezione;
+  voce.querySelector(".titolo").textContent = s.titolo;
+  voce.querySelector("a").href = s.link;
+  elenco.appendChild(voce);
 }
 </script>
 </body>

@@ -17,6 +17,10 @@ La radice (`index.html`) è il **portale Debate**: una scheda per attività, con
 2. In `index.html`, nell’elenco `ATTIVITA`, aggiungere un blocco con `titolo`, `tipo`, `descrizione`, `regia` (la pagina che apre il pulsante) e, se c’è, `studenti`.
 3. Nel `config.js` dell’attività, importare Firebase e l’indirizzo del docente da `../firebase-config.js` (comune a tutte le attività).
 
+## Aggiungere le slide di una lezione
+
+In `index.html`, nell’elenco `SLIDE`, aggiungere un blocco con `lezione`, `titolo` e `link` (quello di Presentazioni Google, File > Condividi > Pubblica sul web).
+
 ## Regole di Firestore
 
 Tutte le regole del progetto stanno in un solo file, `firestore.rules` alla radice, con una sezione per attività e la funzione `isDocente()` in comune. Il deploy sostituisce **tutte** le regole pubblicate: una nuova attività aggiunge la sua sezione a questo file.
