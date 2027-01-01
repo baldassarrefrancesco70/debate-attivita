@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oneri e clash</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 48px; }
+  .msg { font-size:18px; line-height:1.45; }
+  .guida { font-size:16px; color:var(--testo); margin:14px 0 8px; font-weight:700; }
+  .testo { font-family:Georgia, serif; font-size:21px; line-height:1.4; background:var(--carta); border-radius:14px; padding:16px 18px; margin:6px 0 14px; border-left:6px solid var(--accento); }
+  .lati { display:flex; gap:10px; margin:6px 0 12px; } .lati button { flex:1; font-size:20px; padding:14px; }
+  .lati button.sel { background:var(--scuro); color:var(--chiaro); }
+  textarea { width:100%; min-height:58px; font-size:16px; margin-bottom:8px; }
+  input[type=text] { width:100%; font-size:18px; margin:6px 0 4px; }
+  .riga { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; } .riga button { flex:1; }
+  ul.mia { padding-left:22px; font-size:17px; line-height:1.45; }
+</style>
+</head>
+<body>
+<main>
+  <p class="etichetta">Oneri e clash</p>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+import { MOZIONE } from "./mozione.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("oc_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("oc_id", CID); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+// Bozza locale: resta anche se la pagina si ricarica
+let bozza = { gruppo: memoria("oc_gruppo") || "", lato: "", devo: ["", "", ""], nonserve: ["", ""] };
+try { const b = JSON.parse(memoria("oc_bozza") || "null"); if (b) bozza = Object.assign(bozza, b); } catch (e) {}
+const salvaBozza = () => memoria("oc_bozza", JSON.stringify(bozza));
+const inviata = s => memoria("oc_inviata_" + s.partita);
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "oneri", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function disegna(forza) {
+  const f = stato ? [stato.partita, stato.fase, inviata(stato)].join("|") : "vuoto";
+  if (!forza && f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "Si comincia tra poco. Tieni aperta questa pagina." })); return; }
+  app.appendChild(el("p", { class: "testo", text: MOZIONE }));
+  const mia = inviata(stato);
+  if (mia) {
+    const o = JSON.parse(mia);
+    app.appendChild(el("p", { class: "msg", text: "Inviato per il " + o.lato + ". " + (stato.fase === "raccolta" ? "Aspettate gli altri gruppi." : "Guardate lo schermo.") }));
+    app.appendChild(el("ul", { class: "mia" }, o.devo.map(d => el("li", { text: d }))));
+    return;
+  }
+  if (stato.fase !== "raccolta") { app.appendChild(el("p", { class: "msg", text: "La raccolta è chiusa. Guardate lo schermo." })); return; }
+  modulo();
+}
+
+function modulo() {
+  const nome = el("input", { type: "text", maxlength: "40", placeholder: "Nome del gruppo" }); nome.value = bozza.gruppo;
+  nome.addEventListener("input", () => { bozza.gruppo = nome.value; salvaBozza(); });
+  app.appendChild(el("p", { class: "guida", text: "Un solo telefono per gruppo" })); app.appendChild(nome);
+  app.appendChild(el("p", { class: "guida", text: "La vostra parte" }));
+  app.appendChild(el("div", { class: "lati" }, ["PRO", "CONTRO"].map(l => el("button", { type: "button", class: bozza.lato === l ? "sel" : "", text: l,
+    onclick: () => { bozza.lato = l; salvaBozza(); disegna(true); } }))));
+  app.appendChild(el("p", { class: "guida", text: "Che cosa dobbiamo dimostrare per vincere? (almeno una cosa, al massimo tre)" }));
+  bozza.devo.forEach((v, k) => { const t = el("textarea", { maxlength: "160", placeholder: (k + 1) + ". Dobbiamo dimostrare che…" }); t.value = v;
+    t.addEventListener("input", () => { bozza.devo[k] = t.value; salvaBozza(); }); app.appendChild(t); });
+  app.appendChild(el("p", { class: "guida", text: "Che cosa NON serve dimostrare? (facoltativo)" }));
+  bozza.nonserve.forEach((v, k) => { const t = el("textarea", { maxlength: "160", placeholder: "Non serve dimostrare che…" }); t.value = v;
+    t.addEventListener("input", () => { bozza.nonserve[k] = t.value; salvaBozza(); }); app.appendChild(t); });
+  const err = el("div", { class: "err" });
+  const invia = el("button", { class: "accento", type: "button", text: "Invia", onclick: async () => {
+    const gruppo = bozza.gruppo.trim(), devo = bozza.devo.map(x => x.trim()).filter(Boolean), nonserve = bozza.nonserve.map(x => x.trim()).filter(Boolean);
+    if (!gruppo) { err.textContent = "Scrivete il nome del gruppo."; return; }
+    if (!bozza.lato) { err.textContent = "Scegliete PRO o CONTRO."; return; }
+    if (!devo.length) { err.textContent = "Scrivete almeno una cosa da dimostrare."; return; }
+    if (!confirm("Inviare? Dopo non si può più cambiare.")) return;
+    invia.disabled = true;
+    try {
+      await setDoc(doc(db, "oneri_risposte", stato.partita + "_" + CID), { partita: stato.partita, gruppo, lato: bozza.lato, devo, nonserve, t: serverTimestamp() });
+      memoria("oc_gruppo", gruppo);
+      memoria("oc_inviata_" + stato.partita, JSON.stringify({ lato: bozza.lato, devo }));
+      bozza.devo = ["", "", ""]; bozza.nonserve = ["", ""]; salvaBozza(); disegna(true);
+    } catch (e) { invia.disabled = false; err.textContent = "Non inviato: forse la raccolta è chiusa, o questo telefono ha già inviato."; }
+  } });
+  app.appendChild(el("div", { class: "riga" }, [invia])); app.appendChild(err);
+}
+</script>
+</body>
+</html>

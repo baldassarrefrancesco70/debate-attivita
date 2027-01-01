@@ -10,6 +10,8 @@ Piccole web app statiche per le attività di debate in classe, pubblicate con Gi
 | Tesi, fatto o argomento? | [`/smistamento/`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/) | [`/smistamento/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/smistamento/regia.html) |
 | Trova il difetto | [`/trova-il-difetto/`](https://baldassarrefrancesco70.github.io/debate-attivita/trova-il-difetto/) | [`/trova-il-difetto/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/trova-il-difetto/regia.html) |
 | Il tribunale delle evidenze | [`/tribunale-evidenze/`](https://baldassarrefrancesco70.github.io/debate-attivita/tribunale-evidenze/) | [`/tribunale-evidenze/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/tribunale-evidenze/regia.html) |
+| Carosello delle mozioni | [`/carosello/`](https://baldassarrefrancesco70.github.io/debate-attivita/carosello/) | [`/carosello/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/carosello/regia.html) |
+| Oneri e clash | [`/oneri-clash/`](https://baldassarrefrancesco70.github.io/debate-attivita/oneri-clash/) | [`/oneri-clash/regia.html`](https://baldassarrefrancesco70.github.io/debate-attivita/oneri-clash/regia.html) |
 | Cronometro | — | [`/cronometro/`](https://baldassarrefrancesco70.github.io/debate-attivita/cronometro/) (`?s=60` secondi, `&t=` titolo) |
 
 La radice (`index.html`) è il **portale Debate**: due pulsanti che aprono `attivita/` (l’elenco delle attività, con «Avvia» per la regia) e `lezioni/` (le slide). Lo stile delle tre pagine è in `portale.css`.

@@ -1,0 +1,12 @@
+:root { --scuro:#4A1F2E; --chiaro:#F6F1EC; --testo:#4A3A40; --accento:#2F6E8C; --carta:#FFFDFA; --bordo:#DCD2CC; --tenue:#E3C9D0; --chiaroAcc:#9CC9DE; --pannello:#5E2D3E; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--chiaro); color:var(--scuro); }
+h1, h2 { font-family:Georgia, serif; }
+button, select, input, textarea { font:inherit; }
+button { padding:10px 16px; border-radius:10px; border:2px solid var(--scuro); background:var(--carta); color:var(--scuro); font-weight:700; cursor:pointer; }
+button.pieno { background:var(--scuro); color:var(--chiaro); }
+button.accento { background:var(--accento); border-color:var(--accento); color:var(--carta); }
+button:disabled { opacity:.5; cursor:default; }
+input[type=text], textarea, select { padding:10px 12px; border:2px solid var(--bordo); border-radius:10px; background:var(--carta); color:var(--scuro); }
+.err { color:var(--accento); font-weight:700; min-height:1.4em; }
+.etichetta { font-size:14px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:var(--accento); margin:0; }

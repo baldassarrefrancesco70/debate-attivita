@@ -205,5 +205,71 @@ service cloud.firestore {
         && statoTribunale().fase == 'raccolta'
         && request.resource.data.partita == statoTribunale().partita;
     }
+
+    // =============== Carosello delle mozioni ===============
+
+    function statoCarosello() {
+      return get(/databases/$(database)/documents/carosello/stato).data;
+    }
+    function tipoValido(t) {
+      return t is int && t >= 0 && t <= 4;
+    }
+
+    match /carosello/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una risposta per telefono (gruppo) e per mozione, solo mentre il giro è aperto
+    match /carosello_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'mozione', 'gruppo', 'tipi', 't'])
+        && request.resource.data.mozione is int
+        && request.resource.data.mozione >= 0 && request.resource.data.mozione <= 9
+        && request.resource.data.gruppo is string
+        && request.resource.data.gruppo.size() >= 1 && request.resource.data.gruppo.size() <= 40
+        && request.resource.data.tipi is list
+        && request.resource.data.tipi.size() >= 1 && request.resource.data.tipi.size() <= 2
+        && tipoValido(request.resource.data.tipi[0])
+        && (request.resource.data.tipi.size() == 1
+            || (tipoValido(request.resource.data.tipi[1]) && request.resource.data.tipi[1] != request.resource.data.tipi[0]))
+        && request.resource.data.t == request.time
+        && statoCarosello().fase == 'raccolta'
+        && request.resource.data.partita == statoCarosello().partita;
+    }
+
+    // =============== Oneri e clash ===============
+
+    function statoOneri() {
+      return get(/databases/$(database)/documents/oneri/stato).data;
+    }
+    function vocePosizione(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() >= 1 && l[i].size() <= 160);
+    }
+
+    match /oneri/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Un invio per telefono (gruppo), solo mentre la raccolta è aperta
+    match /oneri_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'gruppo', 'lato', 'devo', 'nonserve', 't'])
+        && request.resource.data.gruppo is string
+        && request.resource.data.gruppo.size() >= 1 && request.resource.data.gruppo.size() <= 40
+        && request.resource.data.lato in ['PRO', 'CONTRO']
+        && request.resource.data.devo is list
+        && request.resource.data.devo.size() >= 1 && request.resource.data.devo.size() <= 3
+        && vocePosizione(request.resource.data.devo, 0) && vocePosizione(request.resource.data.devo, 1) && vocePosizione(request.resource.data.devo, 2)
+        && request.resource.data.nonserve is list
+        && request.resource.data.nonserve.size() <= 2
+        && vocePosizione(request.resource.data.nonserve, 0) && vocePosizione(request.resource.data.nonserve, 1)
+        && request.resource.data.t == request.time
+        && statoOneri().fase == 'raccolta'
+        && request.resource.data.partita == statoOneri().partita;
+    }
   }
 }

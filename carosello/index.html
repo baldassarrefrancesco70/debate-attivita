@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carosello delle mozioni</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 48px; }
+  .msg { font-size:18px; line-height:1.45; }
+  .guida { font-size:16px; color:var(--testo); margin:0 0 12px; }
+  .moz { display:flex; gap:12px; width:100%; text-align:left; padding:12px 14px; margin-bottom:10px; font-weight:400; align-items:flex-start; }
+  .moz .n { font-family:Georgia, serif; font-weight:700; font-size:24px; min-width:30px; color:var(--accento); }
+  .moz .txt { font-size:16px; line-height:1.4; flex:1; }
+  .moz .st { display:block; margin-top:4px; font-size:13px; font-weight:700; color:#A99A93; }
+  .moz.fatta { background:#EFE7E2; border-color:var(--bordo); } .moz.fatta .st { color:var(--accento); }
+  .testo { font-family:Georgia, serif; font-size:21px; line-height:1.4; background:var(--carta); border-radius:14px; padding:16px 18px; margin:6px 0 16px; border-left:6px solid var(--accento); }
+  .tipo { display:block; width:100%; text-align:left; padding:12px 14px; margin-bottom:10px; font-weight:400; }
+  .tipo b { display:block; font-size:19px; } .tipo span { font-size:14px; color:var(--testo); }
+  .tipo.sel { background:var(--scuro); color:var(--chiaro); } .tipo.sel span { color:var(--tenue); }
+  .riga { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; } .riga button { flex:1; }
+  input[type=text] { width:100%; font-size:18px; margin:6px 0 12px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="etichetta">Carosello delle mozioni</p>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+import { TIPI, MOZIONI } from "./mozioni.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("ca_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("ca_id", CID); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+let gruppo = memoria("ca_gruppo") || "", aperta = null, scelte = [];
+const chiave = (s, m) => "ca_" + s.partita + "_" + m;
+const fatta = (s, m) => memoria(chiave(s, m));
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "carosello", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function disegna(forza) {
+  const f = stato ? [stato.partita, stato.fase].join("|") : "vuoto";
+  if (!forza && f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "Si comincia tra poco. Tieni aperta questa pagina." })); return; }
+  if (stato.fase !== "raccolta") { aperta = null;
+    app.appendChild(el("p", { class: "msg", text: "Il giro dei cartelloni è finito. Guardate lo schermo." })); return elenco(false); }
+  if (!gruppo) return schermataNome();
+  if (aperta !== null && !fatta(stato, aperta)) return schermataMozione();
+  aperta = null; elenco(true);
+}
+
+function schermataNome() {
+  const inp = el("input", { type: "text", maxlength: "40", placeholder: "Per esempio: Gruppo 3" });
+  const err = el("div", { class: "err" });
+  app.appendChild(el("p", { class: "msg", text: "Un solo telefono per gruppo. Come si chiama il vostro gruppo?" }));
+  app.appendChild(inp);
+  app.appendChild(el("button", { class: "pieno", type: "button", text: "Avanti", onclick: () => {
+    const n = inp.value.trim(); if (!n) { err.textContent = "Scrivete il nome del gruppo."; return; }
+    gruppo = n; memoria("ca_gruppo", n); disegna(true);
+  } }));
+  app.appendChild(err);
+}
+
+function elenco(attivo) {
+  const fatte = MOZIONI.filter((m, i) => fatta(stato, i)).length;
+  if (attivo) app.appendChild(el("p", { class: "guida", text: "Gruppo " + gruppo + " · " + fatte + " su " + MOZIONI.length + ". Toccate il numero del cartellone davanti a cui siete." }));
+  MOZIONI.forEach((m, i) => {
+    const r = fatta(stato, i);
+    app.appendChild(el("button", { class: "moz" + (r ? " fatta" : ""), type: "button", disabled: attivo && !r ? null : "",
+      onclick: () => { aperta = i; scelte = []; disegna(true); } }, [
+      el("span", { class: "n", text: String(i + 1) }),
+      el("span", { class: "txt" }, [el("span", { text: m.testo }), el("span", { class: "st", text: r ? "Inviata: " + JSON.parse(r).map(t => TIPI[t].nome).join(" + ") : (attivo ? "Da fare" : "") })])
+    ]));
+  });
+}
+
+function schermataMozione() {
+  const i = aperta, m = MOZIONI[i];
+  app.appendChild(el("p", { class: "guida", text: "Cartellone " + (i + 1) + " · che tipo di mozione è? Una tipologia, o due se pensate che si sovrappongano." }));
+  app.appendChild(el("p", { class: "testo", text: m.testo }));
+  TIPI.forEach((t, k) => app.appendChild(el("button", { class: "tipo" + (scelte.includes(k) ? " sel" : ""), type: "button", onclick: () => {
+    if (scelte.includes(k)) scelte = scelte.filter(x => x !== k);
+    else if (scelte.length < 2) scelte.push(k);
+    else scelte = [scelte[1], k];
+    disegna(true);
+  } }, [el("b", { text: t.nome }), el("span", { text: t.formula })])));
+  const err = el("div", { class: "err" });
+  const invia = el("button", { class: "accento", type: "button", text: "Invia", disabled: scelte.length ? null : "", onclick: async () => {
+    invia.disabled = true;
+    try {
+      await setDoc(doc(db, "carosello_risposte", stato.partita + "_" + i + "_" + CID), { partita: stato.partita, mozione: i, gruppo, tipi: scelte, t: serverTimestamp() });
+      memoria(chiave(stato, i), JSON.stringify(scelte)); aperta = null; disegna(true);
+    } catch (e) { invia.disabled = false; err.textContent = "Risposta non inviata: forse il giro è chiuso, o l’avete già inviata."; }
+  } });
+  app.appendChild(el("div", { class: "riga" }, [el("button", { type: "button", text: "← Elenco", onclick: () => { aperta = null; disegna(true); } }), invia]));
+  app.appendChild(el("p", { class: "guida", text: "La domanda «che cosa chiede di dimostrare?» va sul post-it del cartellone." }));
+  app.appendChild(err);
+}
+</script>
+</body>
+</html>
