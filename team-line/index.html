@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team line</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+  main { max-width:520px; margin:0 auto; padding:20px 18px 48px; }
+  .msg { font-size:18px; line-height:1.45; }
+  .guida { font-size:16px; color:var(--testo); margin:14px 0 6px; font-weight:700; }
+  .aiuto { font-size:14px; color:var(--testo); margin:0 0 6px; }
+  .testo { font-family:Georgia, serif; font-size:21px; line-height:1.4; background:var(--carta); border-radius:14px; padding:16px 18px; margin:6px 0 14px; border-left:6px solid var(--accento); }
+  .lati { display:flex; gap:10px; margin:6px 0 4px; } .lati button { flex:1; font-size:20px; padding:14px; }
+  .lati button.sel { background:var(--scuro); color:var(--chiaro); }
+  textarea { width:100%; min-height:90px; font-size:16px; }
+  input[type=text] { width:100%; font-size:18px; margin:4px 0; }
+  .mia { overflow-wrap:anywhere; background:var(--carta); border-radius:14px; padding:14px 16px; margin-top:10px; }
+  .mia b { display:block; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--accento); margin-bottom:4px; }
+  .mia p { margin:0 0 6px; font-family:Georgia, serif; font-size:19px; line-height:1.4; }
+</style>
+</head>
+<body>
+<main>
+  <p class="etichetta">Team line</p>
+  <div id="app"><p class="msg">Caricamento…</p></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+import { MOZIONE } from "./mozione.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const app = document.getElementById("app");
+function memoria(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+let CID = memoria("tl_id");
+if (!CID) { CID = Math.random().toString(36).slice(2) + Date.now().toString(36); memoria("tl_id", CID); }
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+// Bozza locale, che resta anche se la pagina si ricarica
+let bozza = { squadra: memoria("tl_squadra") || "", lato: memoria("tl_lato") || "", linea: "", valore: "" };
+try { const b = JSON.parse(memoria("tl_bozza") || "null"); if (b) bozza = Object.assign(bozza, b); } catch (e) {}
+const salva = () => memoria("tl_bozza", JSON.stringify(bozza));
+const inviata = (s, v) => memoria("tl_" + s.partita + "_" + v);
+
+let stato = null, firma = "";
+onSnapshot(doc(db, "teamline", "stato"), s => { stato = s.exists() ? s.data() : null; disegna(); },
+  () => { app.textContent = "Impossibile collegarsi. Ricarica la pagina."; });
+
+function disegna(forza) {
+  const f = stato ? [stato.partita, stato.fase, inviata(stato, 1), inviata(stato, 2)].join("|") : "vuoto";
+  if (!forza && f === firma) return; firma = f;
+  app.innerHTML = "";
+  if (!stato) { app.appendChild(el("p", { class: "msg", text: "Si comincia tra poco. Tieni aperta questa pagina." })); return; }
+  app.appendChild(el("p", { class: "testo", text: MOZIONE }));
+  const v1 = inviata(stato, 1), v2 = inviata(stato, 2);
+  if (stato.fase === "raccolta" && !v1) return modulo(1);
+  if (stato.fase === "riscrittura" && v1 && !v2) {
+    mostra("La vostra prima versione", JSON.parse(v1));
+    app.appendChild(el("p", { class: "msg", style: "margin-top:16px", text: "Se l’attacco vi ha convinto, riscrivetela. Altrimenti lasciatela com’è." }));
+    const o = JSON.parse(v1); if (!bozza.linea) { bozza.linea = o.linea; bozza.valore = o.valore; }
+    return modulo(2);
+  }
+  if (v1) mostra("Prima versione", JSON.parse(v1));
+  if (v2) mostra("Versione riscritta", JSON.parse(v2));
+  app.appendChild(el("p", { class: "msg", style: "margin-top:14px", text: v1 ? "Guardate lo schermo." : "La raccolta è chiusa. Guardate lo schermo." }));
+}
+
+function mostra(titolo, o) {
+  app.appendChild(el("div", { class: "mia" }, [el("b", { text: titolo + " · " + o.lato }), el("p", { text: o.linea }), el("span", { class: "aiuto", text: "Valore guida: " + o.valore })]));
+}
+
+function modulo(versione) {
+  if (versione === 1) {
+    const nome = el("input", { type: "text", maxlength: "40", placeholder: "Nome della squadra" }); nome.value = bozza.squadra;
+    nome.addEventListener("input", () => { bozza.squadra = nome.value; salva(); });
+    app.appendChild(el("p", { class: "guida", text: "Un solo telefono per squadra" })); app.appendChild(nome);
+    app.appendChild(el("p", { class: "guida", text: "La vostra parte" }));
+    app.appendChild(el("div", { class: "lati" }, ["PRO", "CONTRO"].map(l => el("button", { type: "button", class: bozza.lato === l ? "sel" : "", text: l,
+      onclick: () => { bozza.lato = l; salva(); disegna(true); } }))));
+  }
+  app.appendChild(el("p", { class: "guida", text: versione === 1 ? "La team line, in una frase" : "La team line riscritta" }));
+  app.appendChild(el("p", { class: "aiuto", text: "Perché la vostra parte ha ragione? Una frase che tenga insieme tutti gli argomenti." }));
+  const t = el("textarea", { maxlength: "220", placeholder: "Dobbiamo… perché…" }); t.value = bozza.linea;
+  t.addEventListener("input", () => { bozza.linea = t.value; salva(); }); app.appendChild(t);
+  app.appendChild(el("p", { class: "guida", text: "Il valore guida" }));
+  app.appendChild(el("p", { class: "aiuto", text: "Una o due parole: equità, merito, libertà, responsabilità…" }));
+  const v = el("input", { type: "text", maxlength: "60", placeholder: "Il valore che difendete" }); v.value = bozza.valore;
+  v.addEventListener("input", () => { bozza.valore = v.value; salva(); }); app.appendChild(v);
+  const err = el("div", { class: "err" });
+  const invia = el("button", { class: "accento", type: "button", text: versione === 1 ? "Invia" : "Invia la versione riscritta", style: "width:100%;margin-top:14px", onclick: async () => {
+    const squadra = bozza.squadra.trim(), linea = bozza.linea.trim(), valore = bozza.valore.trim();
+    if (!squadra) { err.textContent = "Scrivete il nome della squadra."; return; }
+    if (!bozza.lato) { err.textContent = "Scegliete PRO o CONTRO."; return; }
+    if (!linea || !valore) { err.textContent = "Scrivete la team line e il valore guida."; return; }
+    invia.disabled = true;
+    try {
+      await setDoc(doc(db, "teamline_risposte", stato.partita + "_" + CID + "_" + versione), { partita: stato.partita, versione, squadra, lato: bozza.lato, linea, valore, t: serverTimestamp() });
+      memoria("tl_squadra", squadra); memoria("tl_lato", bozza.lato);
+      memoria("tl_" + stato.partita + "_" + versione, JSON.stringify({ lato: bozza.lato, linea, valore }));
+      bozza.linea = ""; bozza.valore = ""; salva(); disegna(true);
+    } catch (e) { invia.disabled = false; err.textContent = "Non inviato: forse la fase è chiusa, o questo telefono ha già inviato."; }
+  } });
+  app.appendChild(invia); app.appendChild(err);
+}
+</script>
+</body>
+</html>

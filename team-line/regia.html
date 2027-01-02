@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team line — regia</title>
+<link rel="stylesheet" href="stile.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  nav { display:flex; gap:8px; align-items:center; padding:10px 20px; background:#E6E1D3; flex-wrap:wrap; }
+  nav .spazio { flex:1; }
+  #palco { flex:1; position:relative; background:var(--scuro); color:var(--chiaro); padding:3.5vh 5vw 16vh; overflow:auto; }
+  .etichetta.chiara { color:var(--chiaroAcc); font-size:clamp(15px, 1.4vw, 22px); }
+  .titolo { font-family:Georgia, serif; font-weight:700; font-size:clamp(30px, 3.6vw, 62px); margin:1vh 0 2vh; line-height:1.15; }
+  .tenue { color:var(--tenue); font-size:clamp(16px, 1.5vw, 24px); margin:0; }
+  .riga { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:3vh; }
+  #palco button { background:var(--carta); font-size:clamp(15px, 1.3vw, 20px); }
+  #palco button.accento { background:var(--accento); color:var(--carta); border-color:var(--accento); }
+  .lobby { display:grid; grid-template-columns:1.25fr 1fr; gap:4vw; align-items:center; }
+  .qr { background:var(--carta); border-radius:20px; padding:2.5vh; text-align:center; color:var(--scuro); position:relative; z-index:1; }
+  .qr img { width:100%; max-width:min(46vh, 420px); height:auto; image-rendering:pixelated; }
+  .qr .url { font-size:13px; word-break:break-all; color:var(--testo); }
+  .tesi { font-family:Georgia, serif; font-weight:700; font-size:clamp(24px, 2.5vw, 42px); line-height:1.3; border-left:10px solid var(--chiaroAcc); padding-left:1.6vw; margin:1vh 0 2vh; max-width:1500px; }
+  .tesi.piccola { font-size:clamp(18px, 1.7vw, 28px); margin-bottom:1.5vh; }
+  .gruppi { display:flex; gap:10px; flex-wrap:wrap; margin-top:2vh; }
+  .gruppi span { background:var(--pannello); border-radius:999px; padding:8px 16px; font-size:clamp(15px, 1.3vw, 20px); }
+  .conto { font-family:Georgia, serif; font-weight:700; color:var(--chiaroAcc); }
+  .colonne { display:grid; grid-template-columns:1fr 1fr; gap:2vw; max-width:1700px; }
+  .col h3 { font-family:Georgia, serif; font-size:clamp(24px, 2.4vw, 40px); margin:0 0 1vh; color:var(--chiaroAcc); }
+  .tl, .esame, .gruppi span { overflow-wrap:anywhere; }
+  .tl { background:var(--pannello); border-radius:12px; padding:1.4vh 1.2vw; margin-bottom:1vh; cursor:pointer; border:2px solid transparent; }
+  .tl.sel { border-color:var(--chiaroAcc); }
+  .tl p { margin:0; font-family:Georgia, serif; font-size:clamp(17px, 1.5vw, 26px); line-height:1.35; }
+  .tl .vecchia { color:var(--tenue); text-decoration:line-through; font-size:clamp(14px, 1.1vw, 18px); margin-bottom:.6vh; }
+  .tl small { display:block; color:var(--tenue); font-size:clamp(13px, 1vw, 16px); margin-top:.6vh; }
+  .tl small b { color:var(--chiaroAcc); }
+  .esame { background:var(--carta); color:var(--scuro); border-radius:16px; padding:2.4vh 2vw; margin-bottom:2vh; max-width:1700px; }
+  .esame .chi { color:var(--accento); font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:clamp(13px, 1vw, 17px); margin:0 0 .8vh; }
+  .esame p.linea { font-family:Georgia, serif; font-weight:700; font-size:clamp(26px, 2.8vw, 48px); line-height:1.25; margin:0; }
+  .esame p.val { margin:1vh 0 0; font-size:clamp(16px, 1.4vw, 24px); }
+  .attesa { color:var(--chiaroAcc); font-size:clamp(13px, 1vw, 16px); }
+  .firma { position:fixed; right:3vw; bottom:2.5vh; width:min(20vw, 280px); pointer-events:none; }
+  .firma img { width:100%; display:block; } .firma p { margin:6px 0 0; color:var(--tenue); font-size:clamp(13px, 1.1vw, 18px); }
+  #accesso { max-width:520px; margin:12vh auto; text-align:center; padding:0 20px; }
+  .nascosto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="accesso">
+  <p class="etichetta">Team line · regia</p>
+  <h1>Accedi per guidare l’attività</h1>
+  <button class="pieno" id="entra">Accedi con Google</button>
+  <p class="err" id="errAccesso"></p>
+</div>
+<nav id="nav" class="nascosto">
+  <span class="etichetta" id="dove"></span>
+  <span class="spazio"></span>
+  <span class="err" id="err"></span>
+  <button id="indietro">← Indietro</button>
+  <button id="nuova">Ricomincia</button>
+  <button id="esci">Esci</button>
+</nav>
+<section id="palco" class="nascosto"></section>
+<div class="firma nascosto" id="firma"><img src="img/linea-avorio-lunga.png" alt=""><p>francescobaldassarre</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig, EMAIL_DOCENTI } from "./config.js";
+import { MOZIONE } from "./mozione.js";
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb), auth = getAuth(fb);
+const rif = doc(db, "teamline", "stato");
+const $ = id => document.getElementById(id);
+const URL_GIOCO = new URL("./", location.href).href;
+function el(tag, attrs = {}, figli = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  figli.forEach(f => f && e.appendChild(f)); return e;
+}
+const errore = e => { $("err").textContent = e && e.message ? e.message : String(e); };
+const virgola = x => x.toFixed(1).replace(".", ",");
+
+/* ---------- Accesso ---------- */
+$("entra").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("errAccesso").textContent = e.message; });
+$("esci").onclick = () => signOut(auth);
+let avviato = false;
+onAuthStateChanged(auth, u => {
+  const ok = u && EMAIL_DOCENTI.includes(u.email);
+  ["nav", "palco", "firma"].forEach(id => $(id).classList.toggle("nascosto", !ok));
+  $("accesso").classList.toggle("nascosto", !!ok);
+  if (u && !ok) $("errAccesso").textContent = "L’indirizzo " + u.email + " non è abilitato alla regia.";
+  if (ok && !avviato) { avviato = true; avvia(); }
+});
+
+/* ---------- Dati ---------- */
+let stato = null, risposte = [], stop = null, scelta = null;
+function avvia() {
+  onSnapshot(rif, s => {
+    const prima = stato && stato.partita;
+    stato = s.exists() ? s.data() : null;
+    if (!stato) { ricomincia(1); return; }
+    if (stato.partita !== prima) ascolta();
+    disegna();
+  }, errore);
+}
+function ascolta() {
+  if (stop) stop();
+  stop = onSnapshot(query(collection(db, "teamline_risposte"), where("partita", "==", stato.partita)), s => {
+    risposte = s.docs.map(d => Object.assign({ id: d.id.split("/").pop() }, d.data())); disegna();
+  }, errore);
+}
+const ricomincia = n => setDoc(rif, { partita: n, fase: "raccolta", t: serverTimestamp() });
+const fase = f => updateDoc(rif, { fase: f }).catch(errore);
+const ORDINE = ["raccolta", "confronto", "riscrittura", "finale"];
+$("nuova").onclick = () => { if (confirm("Ricominciare da capo? Le team line inviate restano nel database ma non vengono più mostrate.")) ricomincia((stato ? stato.partita : 0) + 1).catch(errore); };
+$("indietro").onclick = () => { if (!stato) return; const i = ORDINE.indexOf(stato.fase); if (i > 0) fase(ORDINE[i - 1]); };
+
+// Una voce per squadra (telefono): prima versione ed eventuale riscrittura
+function squadre() {
+  const m = new Map();
+  risposte.forEach(r => { const cid = r.id.replace(/_[12]$/, ""); const s = m.get(cid) || {}; s["v" + r.versione] = r; m.set(cid, s); });
+  return [...m.entries()].filter(([, s]) => s.v1).map(([cid, s]) => ({ cid, v1: s.v1, v2: s.v2, def: s.v2 || s.v1 }));
+}
+
+/* ---------- Disegno ---------- */
+let qrHtml = "";
+try { const q = qrcode(0, "M"); q.addData(URL_GIOCO); q.make(); qrHtml = q.createImgTag(10, 4); } catch (e) {}
+
+function disegna() {
+  if (!stato) return;
+  const p = $("palco"); p.innerHTML = "";
+  $("indietro").disabled = stato.fase === "raccolta";
+  $("firma").classList.toggle("nascosto", stato.fase !== "raccolta");
+  const nomi = { raccolta: "Raccolta", confronto: "Confronto e attacchi", riscrittura: "Riscrittura", finale: "Le team line definitive" };
+  $("dove").textContent = nomi[stato.fase] || "";
+  if (stato.fase === "raccolta") return raccolta(p);
+  p.appendChild(el("p", { class: "tesi piccola", text: MOZIONE }));
+  const sq = squadre(), sel = sq.find(s => s.cid === scelta);
+  if (stato.fase === "confronto" && sel) p.appendChild(el("div", { class: "esame" }, [
+    el("p", { class: "chi", text: sel.v1.squadra + " · " + sel.v1.lato }), el("p", { class: "linea", text: sel.v1.linea }), el("p", { class: "val", text: "Valore guida: " + sel.v1.valore })]));
+  const scheda = s => {
+    const figli = [];
+    if (stato.fase === "riscrittura" && s.v2) figli.push(el("p", { class: "vecchia", text: s.v1.linea }));
+    figli.push(el("p", { text: stato.fase === "confronto" ? s.v1.linea : s.def.linea }));
+    figli.push(el("small", {}, [el("b", { text: s.def.squadra }), el("span", { text: " · valore guida: " + (stato.fase === "confronto" ? s.v1.valore : s.def.valore) }),
+      stato.fase === "riscrittura" && !s.v2 ? el("span", { class: "attesa", text: " · non riscritta" }) : null]));
+    return el("div", { class: "tl" + (s.cid === scelta ? " sel" : ""), onclick: () => { scelta = scelta === s.cid ? null : s.cid; disegna(); } }, figli);
+  };
+  p.appendChild(el("div", { class: "colonne" }, ["PRO", "CONTRO"].map(l => el("div", { class: "col" }, [el("h3", { text: l }), ...sq.filter(s => s.v1.lato === l).map(scheda)]))));
+  const riga = el("div", { class: "riga" });
+  if (stato.fase === "confronto") {
+    riga.appendChild(el("span", { class: "tenue", text: "Toccate una team line per metterla in esame: 30″ per presentarla, 30″ alla squadra avversaria per smontarla." }));
+    riga.appendChild(el("button", { class: "accento", text: "Apri la riscrittura →", onclick: () => { scelta = null; fase("riscrittura"); } }));
+  } else if (stato.fase === "riscrittura") {
+    riga.appendChild(el("span", { class: "tenue", text: "Le squadre attaccate possono inviare una versione riscritta. Barrata, la prima versione." }));
+    riga.appendChild(el("button", { class: "accento", text: "Team line definitive →", onclick: () => { scelta = null; fase("finale"); } }));
+  } else {
+    riga.appendChild(el("button", { class: "accento", text: "Copia il testo", onclick: async () => {
+      const testo = MOZIONE + "\n\n" + ["PRO", "CONTRO"].map(l => l + "\n" + sq.filter(s => s.def.lato === l).map(s => "- " + s.def.squadra + ": " + s.def.linea + " (valore guida: " + s.def.valore + ")").join("\n")).join("\n\n");
+      try { await navigator.clipboard.writeText(testo); errore("Testo copiato."); } catch (e) { errore("Copia non riuscita: selezionate il testo a mano."); }
+    } }));
+  }
+  p.appendChild(riga);
+}
+
+function raccolta(p) {
+  const sq = squadre();
+  const sx = el("div", {}, [
+    el("p", { class: "etichetta chiara", text: "Corso di debate · incontro 5" }),
+    el("p", { class: "titolo", text: "La team line" }),
+    el("p", { class: "tesi", text: MOZIONE }),
+    el("p", { class: "tenue", text: "Un telefono per squadra: la team line in una frase e il valore guida." }),
+    el("p", { class: "tenue", style: "margin-top:2vh" }, [el("span", { class: "conto", text: String(sq.filter(s => s.v1.lato === "PRO").length) }), el("span", { text: " PRO · " }),
+      el("span", { class: "conto", text: String(sq.filter(s => s.v1.lato === "CONTRO").length) }), el("span", { text: " CONTRO" })]),
+    el("div", { class: "gruppi" }, sq.map(s => el("span", { text: s.v1.squadra + " · " + s.v1.lato }))),
+    el("div", { class: "riga" }, [el("button", { class: "accento", text: "Confronta →", disabled: sq.length ? null : "", onclick: () => fase("confronto") })])
+  ]);
+  const qr = el("div", { class: "qr" }); qr.innerHTML = qrHtml || "QR non disponibile";
+  qr.appendChild(el("div", { class: "url", text: URL_GIOCO }));
+  p.appendChild(el("div", { class: "lobby" }, [sx, qr]));
+}
+</script>
+</body>
+</html>

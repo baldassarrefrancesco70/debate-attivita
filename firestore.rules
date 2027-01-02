@@ -325,5 +325,35 @@ service cloud.firestore {
         && request.resource.data.indice == statoFallacia().indice
         && request.resource.data.partita == statoFallacia().partita;
     }
+
+    // =============== Team line ===============
+
+    function statoTeamline() {
+      return get(/databases/$(database)/documents/teamline/stato).data;
+    }
+
+    match /teamline/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Per ogni telefono (squadra) al massimo due versioni: la prima durante la raccolta,
+    // la riscritta durante la riscrittura. L'id del documento finisce con _1 o _2.
+    match /teamline_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'versione', 'squadra', 'lato', 'linea', 'valore', 't'])
+        && request.resource.data.squadra is string
+        && request.resource.data.squadra.size() >= 1 && request.resource.data.squadra.size() <= 40
+        && request.resource.data.lato in ['PRO', 'CONTRO']
+        && request.resource.data.linea is string
+        && request.resource.data.linea.size() >= 1 && request.resource.data.linea.size() <= 220
+        && request.resource.data.valore is string
+        && request.resource.data.valore.size() >= 1 && request.resource.data.valore.size() <= 60
+        && request.resource.data.t == request.time
+        && request.resource.data.partita == statoTeamline().partita
+        && ((request.resource.data.versione == 1 && id.matches('.*_1$') && statoTeamline().fase == 'raccolta')
+            || (request.resource.data.versione == 2 && id.matches('.*_2$') && statoTeamline().fase == 'riscrittura'));
+    }
   }
 }
