@@ -2,10 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Lo stesso indirizzo scritto in firebase-config.js (EMAIL_DOCENTE)
+    // Gli stessi indirizzi scritti in firebase-config.js (EMAIL_DOCENTI)
     function isDocente() {
       return request.auth != null
-        && request.auth.token.email == 'francescobaldassarre.docente@convittogbvico.edu.it'
+        && request.auth.token.email in [
+          'francescobaldassarre.docente@convittogbvico.edu.it',
+          'amedeomatteucci.docente@convittogbvico.edu.it'
+        ]
         && request.auth.token.email_verified == true;
     }
 

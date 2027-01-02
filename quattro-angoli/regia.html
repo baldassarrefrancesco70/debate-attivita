@@ -86,7 +86,7 @@ import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, update
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig, EMAIL_DOCENTE, ANGOLI, AFFERMAZIONI } from "./config.js";
+import { firebaseConfig, EMAIL_DOCENTI, ANGOLI, AFFERMAZIONI } from "./config.js";
 
 const fb = initializeApp(firebaseConfig);
 const db = getFirestore(fb);
@@ -116,7 +116,7 @@ $("esci").addEventListener("click", () => signOut(auth));
 let stopStato = null, stopRisposte = null, stato = null, risposte = [];
 onAuthStateChanged(auth, utente => {
   if (stopStato) stopStato(); if (stopRisposte) stopRisposte();
-  const ok = utente && utente.email === EMAIL_DOCENTE;
+  const ok = utente && EMAIL_DOCENTI.includes(utente.email);
   $("accesso").classList.toggle("nascosto", !!ok);
   $("regia").classList.toggle("nascosto", !ok);
   if (utente && !ok) $("errAccesso").textContent = "L’indirizzo " + utente.email + " non è abilitato alla regia.";

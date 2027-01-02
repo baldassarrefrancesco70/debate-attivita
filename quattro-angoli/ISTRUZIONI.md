@@ -16,7 +16,7 @@ Tutto il resto si fa dal vivo, a voce.
    - **Authentication → Metodo di accesso** → abilita **Google**;
    - **Authentication → Impostazioni → Domini autorizzati** → aggiungi `TUONOME.github.io`;
    - **Impostazioni progetto → Le tue app** → aggiungi un'app web, se non c'è, e copia la configurazione.
-2. **firebase-config.js** (nella radice del repository, comune a tutte le attività). Incolla la configurazione e scrivi il tuo indirizzo Google in `EMAIL_DOCENTE`. Le affermazioni si modificano invece in `quattro-angoli/config.js`.
+2. **firebase-config.js** (nella radice del repository, comune a tutte le attività). Incolla la configurazione e scrivi gli indirizzi Google abilitati in `EMAIL_DOCENTI`. Le affermazioni si modificano invece in `quattro-angoli/config.js`.
 3. **Regole.** Apri **Firestore → Regole**, incolla il contenuto di `firestore.rules` (nella radice del repository: contiene le regole di tutte le attività), sostituisci l'indirizzo con il tuo e pubblica.
 4. **GitHub.** Crea un repository, per esempio `quattro-angoli`, carica i file e attiva **Settings → Pages** sul ramo `main`.
 

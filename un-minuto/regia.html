@@ -153,7 +153,7 @@ import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, update
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { firebaseConfig, EMAIL_DOCENTE, DURATA_SECONDI, PAUSA_MASSIMA_SECONDI, PENALITA_SPUNTO } from "./config.js";
+import { firebaseConfig, EMAIL_DOCENTI, DURATA_SECONDI, PAUSA_MASSIMA_SECONDI, PENALITA_SPUNTO } from "./config.js";
 import { MOSSE, DESCRIZIONI_MOSSE, TESI } from "./tesi.js";
 
 const fb = initializeApp(firebaseConfig);
@@ -176,7 +176,7 @@ $("entra").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch
 $("esci").onclick = () => signOut(auth);
 let avviato = false;
 onAuthStateChanged(auth, u => {
-  const ok = u && u.email === EMAIL_DOCENTE;
+  const ok = u && EMAIL_DOCENTI.includes(u.email);
   $("accesso").classList.toggle("nascosto", !!ok);
   $("nav").classList.toggle("nascosto", !ok);
   document.querySelectorAll(".schermo").forEach(s => { if (!ok) s.classList.remove("on"); });

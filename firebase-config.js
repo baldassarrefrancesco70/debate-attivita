@@ -10,5 +10,8 @@ export const firebaseConfig = {
   appId: "1:813052012211:web:ff02f00d5fb570aff932c6"
 };
 
-// L'indirizzo Google con cui accedi alle regie (lo stesso è scritto in firestore.rules, funzione isDocente).
-export const EMAIL_DOCENTE = "francescobaldassarre.docente@convittogbvico.edu.it";
+// Gli indirizzi Google abilitati alle regie (gli stessi sono scritti in firestore.rules, funzione isDocente).
+export const EMAIL_DOCENTI = [
+  "francescobaldassarre.docente@convittogbvico.edu.it",
+  "amedeomatteucci.docente@convittogbvico.edu.it"
+];

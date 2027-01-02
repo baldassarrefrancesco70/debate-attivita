@@ -1,7 +1,7 @@
 // Configurazione di Quattro angoli.
 
 // Firebase e indirizzo del docente sono comuni a tutte le attività: si modificano in ../firebase-config.js.
-export { firebaseConfig, EMAIL_DOCENTE } from "../firebase-config.js";
+export { firebaseConfig, EMAIL_DOCENTI } from "../firebase-config.js";
 
 // Gli angoli e le affermazioni.
 export const ANGOLI = ["Molto d’accordo", "D’accordo", "In disaccordo", "Molto in disaccordo"];
