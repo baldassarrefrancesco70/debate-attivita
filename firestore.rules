@@ -271,5 +271,56 @@ service cloud.firestore {
         && statoOneri().fase == 'raccolta'
         && request.resource.data.partita == statoOneri().partita;
     }
+
+    // =============== Che confutazione è? ===============
+
+    function statoConfutazione() {
+      return get(/databases/$(database)/documents/confutazione/stato).data;
+    }
+
+    match /confutazione/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una risposta per telefono e per confutazione, solo mentre quella confutazione è aperta
+    match /confutazione_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'indice', 'categoria', 't'])
+        && request.resource.data.categoria is int
+        && request.resource.data.categoria >= 0 && request.resource.data.categoria <= 6
+        && request.resource.data.t == request.time
+        && statoConfutazione().fase == 'risposte'
+        && request.resource.data.partita == statoConfutazione().partita
+        && request.resource.data.indice == statoConfutazione().indice;
+    }
+
+    // =============== Caccia alla fallacia ===============
+
+    function statoFallacia() {
+      return get(/databases/$(database)/documents/fallacia/stato).data;
+    }
+
+    match /fallacia/stato {
+      allow read: if true;
+      allow write: if isDocente();
+    }
+
+    // Una risposta per telefono (gruppo) e per testo, solo mentre quel testo è aperto alla scrittura
+    match /fallacia_risposte/{id} {
+      allow read, delete: if isDocente();
+      allow create: if
+        request.resource.data.keys().hasOnly(['partita', 'indice', 'gruppo', 'perche', 'conf', 't'])
+        && request.resource.data.gruppo is string
+        && request.resource.data.gruppo.size() >= 1 && request.resource.data.gruppo.size() <= 40
+        && request.resource.data.perche is string && request.resource.data.perche.size() <= 200
+        && request.resource.data.conf is string
+        && request.resource.data.conf.size() >= 1 && request.resource.data.conf.size() <= 160
+        && request.resource.data.t == request.time
+        && statoFallacia().fase == 'scrittura'
+        && request.resource.data.indice == statoFallacia().indice
+        && request.resource.data.partita == statoFallacia().partita;
+    }
   }
 }

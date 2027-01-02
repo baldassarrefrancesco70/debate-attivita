@@ -25,32 +25,59 @@
   button { font:inherit; font-size:clamp(16px, 1.6vw, 26px); font-weight:700; padding:12px 26px; border-radius:12px; border:2px solid var(--scuro); background:transparent; color:var(--scuro); cursor:pointer; }
   button.pieno { background:var(--accento); border-color:var(--accento); color:var(--chiaro); }
   button.scelto { background:var(--scuro); color:var(--chiaro); }
+  /* tempo protetto per le POI */
+  #fase { font-size:clamp(20px, 2.4vw, 40px); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:0; min-height:1.3em; text-align:center; }
+  #fase:empty { display:none; }
+  body:has(#fase:not(:empty)) { gap:2.5vh; }
+  body:has(#fase:not(:empty)) #tempo { font-size:min(30vw, 42vh); }
+  body:has(#fase:not(:empty)) .barra { flex-shrink:0; }
+  #fase.poi { color:var(--accento); }
+  body.poi-aperte { background:#F8E3B8; }
   .aiuto { color:var(--testo); font-size:clamp(13px, 1.1vw, 17px); margin:0; }
 </style>
 </head>
 <body>
 <p class="etichetta" id="titolo">Cronometro</p>
 <p id="tempo">1:00</p>
+<p id="fase"></p>
 <div class="barra"><div id="barra"></div></div>
 <div class="comandi">
   <button class="pieno" id="via">Via</button>
   <button id="azzera">Azzera</button>
 </div>
 <div class="comandi" id="durate"></div>
-<p class="aiuto">Barra spaziatrice: via e pausa · R: azzera · tasti 1, 2, 3, 4, 6, 8: durata in minuti</p>
+<p class="aiuto">Barra spaziatrice: via e pausa · R: azzera · tasti 1, 2, 3, 4, 6, 8: durata in minuti · P: tempo protetto sì/no</p>
 <script>
 // Durata iniziale da indirizzo: ?s=60 (secondi), titolo da ?t=Testo
 const qs = new URLSearchParams(location.search);
 const DURATE = [30, 60, 120, 180, 240, 360, 480];
 const CON_MATTONE = [240, 360, 480]; // durate con il primo e l’ultimo minuto in rosso mattone
 let durata = Math.max(5, Math.min(3600, parseInt(qs.get("s"), 10) || 60));
+// Tempo protetto per le POI: ?protetto=30 (secondi all'inizio e alla fine)
+let protetto = Math.max(0, parseInt(qs.get("protetto"), 10) || 0);
 let resto = durata, inCorso = false, fineAt = 0, timer = null;
 if (qs.get("t")) document.getElementById("titolo").textContent = qs.get("t").slice(0, 80);
 const $ = id => document.getElementById(id);
 const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function suono() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(), g = c.createGain();
   o.frequency.value = 660; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.25, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.2); o.start(); o.stop(c.currentTime + 1.2); } catch (e) {} }
+function faseAttuale() {
+  if (!protetto || 2 * protetto >= durata) return "";
+  const passato = durata - resto;
+  if (resto <= 0) return "";
+  return (passato < protetto || resto <= protetto) ? "protetto" : "poi";
+}
+let ultimaFase = "";
+function colpo() { try { const c = new (window.AudioContext || window.webkitAudioContext)();
+  [0, .18].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 220; o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(.35, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .12); o.start(c.currentTime + t); o.stop(c.currentTime + t + .13); }); } catch (e) {} }
 function mostra() {
+  const f = faseAttuale();
+  if (inCorso && f !== ultimaFase && ultimaFase) colpo();
+  ultimaFase = f;
+  $("fase").textContent = f === "protetto" ? "Tempo protetto" : (f === "poi" ? "POI consentite" : (protetto && 2 * protetto < durata ? "Tempo protetto: " + protetto + " s all’inizio e alla fine" : ""));
+  $("fase").className = f;
+  document.body.classList.toggle("poi-aperte", f === "poi");
   const s = Math.ceil(resto);
   $("tempo").textContent = fmt(Math.max(0, s));
   $("tempo").classList.toggle("ultimi", s <= 10 && s > 0);
@@ -77,6 +104,7 @@ $("via").onclick = via; $("azzera").onclick = () => azzera();
 document.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); via(); }
   else if (e.key === "r" || e.key === "R") azzera();
+  else if (e.key === "p" || e.key === "P") { protetto = protetto ? 0 : 30; mostra(); }
   else if (["1", "2", "3", "4", "6", "8"].includes(e.key)) azzera(Number(e.key) * 60);
 });
 mostra();
